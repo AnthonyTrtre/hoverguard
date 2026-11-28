@@ -68,6 +68,10 @@ session. « Débrancher » retire tout ce que Hoverguard a ajouté.
 | Accessibilité | bloquer le matériel, entendre ⌃⌘W | la garde ne peut pas être posée |
 | Caméra (option) | photo après 2 mots de passe faux | pas de photo |
 | Automatisation de Messages (option) | notifications iMessage | pas de notification |
+| Mot de passe administrateur (option « Capot fermé sous la garde : rester éveillé ») | écrire `/etc/sudoers.d/hoverguard`, qui permet au compte de lancer sans mot de passe deux commandes exactes : `pmset -a disablesleep 1` et `pmset -a disablesleep 0` | l'option reste décochée |
+
+Décocher l'option retire cette règle (le mot de passe administrateur est redemandé). Si vous supprimez l'app sans
+l'avoir décochée, retirez la règle à la main : `sudo rm /etc/sudoers.d/hoverguard`.
 
 ## Windows
 Même modèle de menace et mêmes choix que sur macOS ; ce qui change :
