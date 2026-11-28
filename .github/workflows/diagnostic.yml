@@ -18,9 +18,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Télécharger l'exe publié
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download ${{ inputs.version }} -R ${{ github.repository }} -p "*.exe" -D exe
+          ETIQUETTE: ${{ inputs.version }}
+        run: |
+          # La valeur saisie arrive par l'environnement, jamais collée dans le script.
+          if ($env:ETIQUETTE -notmatch '^v\d+\.\d+\.\d+$') { throw "Étiquette inattendue : $env:ETIQUETTE" }
+          gh release download $env:ETIQUETTE -R $env:GITHUB_REPOSITORY -p "*.exe" -D exe
       - name: Lancer comme un double-clic et observer
         shell: pwsh
         run: |
