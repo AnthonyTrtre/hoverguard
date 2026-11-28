@@ -31,7 +31,7 @@ public sealed record Licence(string Email, Offre Offre, DateTime Achat, DateTime
         var morceaux = net[Prefixe.Length..].Split('.');
         if (morceaux.Length != 2) return null;
         if (Base64Url.Decoder(morceaux[0]) is not byte[] donnees || Base64Url.Decoder(morceaux[1]) is not byte[] signature) return null;
-        if (!SignatureValide(donnees, signature, clePublique)) return null;
+        if (!SignatureValide(donnees, signature, clePublique) || EstRefusee(donnees)) return null;
 
         string contenu;
         try { contenu = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(donnees); }
@@ -42,6 +42,13 @@ public sealed record Licence(string Email, Offre Offre, DateTime Achat, DateTime
         if (Jour(champs[2]) is not DateTime achat || Jour(champs[3]) is not DateTime fin) return null;
         return new Licence(champs[0], offre, achat, fin);
     }
+
+    /// <summary>Licences retirées (empreinte SHA-256 de leurs données, comme sur macOS) : une licence d'essai a figuré
+    /// dans les tests du dépôt public et reste dans son historique.</summary>
+    public static readonly System.Collections.Generic.HashSet<string> Refusees = ["91088dfa894f1f786f98e9e1a8a7cbddfb8752ef19ebe38daa1cfb91654d8ae1"];
+
+    public static bool EstRefusee(byte[] donnees)
+        => Refusees.Contains(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(donnees)).ToLowerInvariant());
 
     /// <summary>La licence couvre-t-elle une version de l'app compilée à cette date ? Le Fondateur couvre tout.</summary>
     public bool Couvre(DateTime dateDeVersion) => Offre == Offre.Fondateur || dateDeVersion <= FinMisesAJour;
@@ -141,8 +148,11 @@ public sealed class MemoirePro
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
+    /// <summary>Clé qui vérifie la licence : celle d'Utahpik, sauf dans les tests (clé fabriquée pour l'occasion).</summary>
+    [JsonIgnore] public string ClePublique { get; set; } = Coeur.Licence.ClePubliqueUtahpik;
+
     /// <summary>Licence enregistrée, revérifiée.</summary>
-    public Licence? LicenceValide => Coeur.Licence.Lire(Licence);
+    public Licence? LicenceValide => Coeur.Licence.Lire(Licence, ClePublique);
 
     public EtatPro Etat(DateTime dateDeVersion, DateTime? maintenant = null)
         => ProLancement ? new EtatPro.Lancement() : EtatPro.Calculer(LicenceValide, DebutEssai, dateDeVersion, maintenant);
@@ -168,7 +178,7 @@ public sealed class MemoirePro
     /// <summary>Vrai si la licence collée est valide (elle est alors gardée) ; sinon rien ne change.</summary>
     public bool Activer(string? texte)
     {
-        if (Coeur.Licence.Lire(texte) is null) return false;
+        if (Coeur.Licence.Lire(texte, ClePublique) is null) return false;
         Licence = texte!.Trim();
         return true;
     }

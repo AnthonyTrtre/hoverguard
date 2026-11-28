@@ -83,7 +83,16 @@ internal sealed class Filtre : IDisposable
 
     public bool Demarrer()
     {
-        if (fil is not null) return Actif;
+        if (fil is not null)
+        {
+            // Crochets refusés au lancement : on retente à chaque demande au lieu d'attendre une relance de l'app.
+            if (!Actif)
+            {
+                Natif.PostThreadMessage(idFil, MsgReposer, IntPtr.Zero, IntPtr.Zero);
+                SpinWait.SpinUntil(() => Actif, 500);
+            }
+            return Actif;
+        }
         using var pret = new ManualResetEventSlim();
         fil = new Thread(() =>
         {

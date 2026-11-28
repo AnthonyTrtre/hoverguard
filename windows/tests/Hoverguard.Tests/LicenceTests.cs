@@ -7,23 +7,39 @@ namespace Hoverguard.Tests;
 /// <summary>Mêmes cas que <c>LicenceTests</c> de la version macOS, avec la même licence réelle.</summary>
 public class LicenceTests
 {
-    /// <summary>Licence réelle signée par la clé privée d'Utahpik (script privé), pour un e-mail d'essai.
-    /// Copiée telle quelle de <c>macos/Tests/HoverguardTests.swift</c>.</summary>
-    const string Vraie = "HG1-ZXNzYWlAZXhlbXBsZS5mcnxwcm98MjAyNi0xMS0wM3wyMDI3LTExLTAz.SNV8NntuHm9fb5myi5UZbD2N1SuTBBwve4jg-6eJ79Y5GocmcZ63iIe1pQtoLiVmdBennTB87Wh8KuyZZbfmBA";
+    /// <summary>Clé fabriquée pour les tests : aucune licence valable en vrai dans le dépôt.</summary>
+    static readonly Ed25519PrivateKeyParameters CleTest = new(new SecureRandom());
+    static readonly string ClePubliqueTest = Convert.ToBase64String(CleTest.GeneratePublicKey().GetEncoded());
+
+    static string Signer(string contenu)
+    {
+        var donnees = System.Text.Encoding.UTF8.GetBytes(contenu);
+        var signataire = new Org.BouncyCastle.Crypto.Signers.Ed25519Signer();
+        signataire.Init(true, CleTest);
+        signataire.BlockUpdate(donnees, 0, donnees.Length);
+        return Licence.Prefixe + Base64Url.Encoder(donnees) + "." + Base64Url.Encoder(signataire.GenerateSignature());
+    }
+
+    /// <summary>Licence d'essai signée par la clé du test.</summary>
+    static readonly string Vraie = Signer("essai@exemple.fr|pro|2026-11-02|2027-11-03");
+
+    static Licence? Lire(string? texte) => Licence.Lire(texte, ClePubliqueTest);
 
     static DateTime Jour(string t) => Licence.Jour(t) ?? throw new FormatException(t);
 
     [Fact]
     public void LicenceSigneeAccepteeHorsLigne()
     {
-        var l = Licence.Lire(Vraie);
+        var l = Lire(Vraie);
         Assert.NotNull(l);
         Assert.Equal("essai@exemple.fr", l.Email);
         Assert.Equal(Offre.Pro, l.Offre);
-        Assert.Equal(Jour("2026-11-03"), l.Achat);
+        Assert.Equal(Jour("2026-11-02"), l.Achat);
         Assert.Equal(Jour("2027-11-03"), l.FinMisesAJour);
         // Espaces et retour à la ligne autour, comme après un copier-coller.
-        Assert.NotNull(Licence.Lire("  " + Vraie + "\r\n"));
+        Assert.NotNull(Lire("  " + Vraie + "\r\n"));
+        // La clé du test ne vaut rien pour l'app : seule la clé d'Utahpik ouvre le Pro.
+        Assert.Null(Licence.Lire(Vraie));
     }
 
     [Fact]
@@ -32,16 +48,27 @@ public class LicenceTests
         // Changer une lettre des données casse la signature : impossible de fabriquer une licence sans la clé privée.
         var morceaux = Vraie.ToCharArray();
         morceaux[8] = morceaux[8] == 'A' ? 'B' : 'A';
-        Assert.Null(Licence.Lire(new string(morceaux)));
+        Assert.Null(Lire(new string(morceaux)));
         // Une lettre de la signature aussi.
         var signature = Vraie.ToCharArray();
         signature[^3] = signature[^3] == 'A' ? 'B' : 'A';
-        Assert.Null(Licence.Lire(new string(signature)));
+        Assert.Null(Lire(new string(signature)));
         Assert.Null(Licence.Lire("HG1-abc.def"));
         Assert.Null(Licence.Lire("n'importe quoi"));
         Assert.Null(Licence.Lire(""));
         Assert.Null(Licence.Lire(null));
-        Assert.Null(Licence.Lire(Vraie + ".x"));
+        Assert.Null(Lire(Vraie + ".x"));
+    }
+
+    [Fact]
+    public void LicenceDEssaiPublieeAutrefoisRefusee()
+    {
+        // L'ancienne licence d'essai de ce fichier reste dans l'historique du dépôt : son contenu est refusé pour de
+        // bon, même avec une signature valide.
+        const string ancienne = "essai@exemple.fr|pro|2026-11-03|2027-11-03";
+        Assert.True(Licence.EstRefusee(System.Text.Encoding.UTF8.GetBytes(ancienne)));
+        Assert.False(Licence.EstRefusee(System.Text.Encoding.UTF8.GetBytes("client@exemple.fr|pro|2026-11-03|2027-11-03")));
+        Assert.Null(Lire(Signer(ancienne)));
     }
 
     [Fact]
@@ -52,7 +79,7 @@ public class LicenceTests
         var autre = (Ed25519PublicKeyParameters)generateur.GenerateKeyPair().Public;
         Assert.Null(Licence.Lire(Vraie, Convert.ToBase64String(autre.GetEncoded())));
         Assert.Null(Licence.Lire(Vraie, "pas une clé"));
-        Assert.NotNull(Licence.Lire(Vraie, Licence.ClePubliqueUtahpik));
+        Assert.NotNull(Licence.Lire(Vraie, ClePubliqueTest));
     }
 
     [Fact]
@@ -83,7 +110,7 @@ public class LicenceTests
     [Fact]
     public void MisesAJourCouvertesJusquALaFinSaufFondateur()
     {
-        var l = Licence.Lire(Vraie)!;
+        var l = Lire(Vraie)!;
         Assert.True(l.Couvre(Jour("2027-06-01")));
         Assert.True(l.Couvre(Jour("2027-11-03")));
         Assert.False(l.Couvre(Jour("2028-01-01")));
@@ -112,7 +139,7 @@ public class LicenceTests
         var chemin = Path.Combine(dossier, "pro.json");
         try
         {
-            var m = new MemoirePro();
+            var m = new MemoirePro { ClePublique = ClePubliqueTest };
             Assert.False(m.Activer("HG1-abc.def"));
             Assert.Null(m.Licence);
             Assert.True(m.Activer(" " + Vraie + "\n"));
@@ -125,12 +152,18 @@ public class LicenceTests
 
             // Relu par une version compilée sans l'édition de lancement : le cadeau reste.
             var relue = MemoirePro.Charger(chemin);
+            relue.ClePublique = ClePubliqueTest;
             Assert.Equal(new EtatPro.Lancement(), relue.Etat(DateTime.UtcNow));
             Assert.Equal("essai@exemple.fr", relue.LicenceValide?.Email);
 
             // Licence trafiquée dans le fichier : revérifiée à la lecture, donc ignorée.
-            File.WriteAllText(chemin, """{ "licence": "HG1-ZXNzYWlAZXhlbXBsZS5mcnxmb25kYXRldXJ8MjAyNi0xMS0wM3wyMDI3LTExLTAz.AAAA" }""");
-            Assert.Null(MemoirePro.Charger(chemin).LicenceValide);
+            var trafiquee = Vraie.ToCharArray();
+            trafiquee[8] = trafiquee[8] == 'A' ? 'B' : 'A';
+            File.WriteAllText(chemin, "{ \"licence\": \"" + new string(trafiquee) + "\" }");
+            var abimee = MemoirePro.Charger(chemin);
+            abimee.ClePublique = ClePubliqueTest;
+            Assert.NotNull(abimee.Licence);
+            Assert.Null(abimee.LicenceValide);
             File.WriteAllText(chemin, "{ abîmé");
             Assert.Null(MemoirePro.Charger(chemin).Licence);
         }

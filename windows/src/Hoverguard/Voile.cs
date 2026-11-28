@@ -314,8 +314,13 @@ internal sealed class Voile
     public IReadOnlyList<FenetreVoile> Fenetres => fenetres;
 
     /// <summary><c>HOVERGUARD_APERCU=1</c> : voile visible dans les captures, pour vérifier son rendu (développement et
-    /// test automatique seulement). La garde se lève alors toute seule au bout de 12 s.</summary>
+    /// test automatique seulement). La garde se lève alors toute seule au bout de 12 s. Réservé aux builds de
+    /// développement, comme sur macOS : une version publiée ignore la variable.</summary>
+#if DEBUG
     public static bool Apercu => Environment.GetEnvironmentVariable("HOVERGUARD_APERCU") is "1";
+#else
+    public static bool Apercu => false;
+#endif
 
     /// <summary>Faux si Windows refuse d'exclure le voile des captures (Windows 10 antérieur à 2004) : les agents
     /// ne verraient alors qu'un écran noir.</summary>
