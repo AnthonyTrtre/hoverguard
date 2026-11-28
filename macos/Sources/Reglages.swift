@@ -118,6 +118,9 @@ private struct General: View {
                         // tapé dans la fenêtre de macOS.
                         if actif, !VeilleCapot.autorisee, !VeilleCapot.autoriser() { return }
                         capotFerme = actif
+                        // Option décochée : la règle sudo ne reste pas sur le Mac (mot de passe administrateur ;
+                        // en cas de refus l'option reste décochée et la règle peut se retirer à la main, SECURITY.md).
+                        if !actif, VeilleCapot.autorisee { _ = VeilleCapot.retirer() }
                     }))
                 Text("Garde posée, fermer l'écran ne change rien : le Mac reste éveillé, les agents continuent, la garde reste. Sans la garde, fermer l'écran verrouille la session et le Mac dort comme d'habitude (sauf avec un écran externe). La veille n'est interdite que sous la garde, et plus sous le seuil de batterie de l'éveil. Capot fermé, l'écran intégré est éteint : les agents qui lisent les pages continuent, ceux qui regardent l'écran par captures ne voient rien sans écran externe. Attention à la chaleur dans un sac.")
                     .font(.caption).foregroundStyle(.secondary)

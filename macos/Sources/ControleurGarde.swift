@@ -155,9 +155,12 @@ final class ControleurGarde {
             }
         }
         // Agents muets depuis 20 min, batterie, saisie abandonnée : vérifiés toutes les 10 s.
-        minuteur = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+        // Mode commun : une alerte modale ou un menu ouvert ne suspend pas la surveillance.
+        let m = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.surveiller() }
         }
+        RunLoop.main.add(m, forMode: .common)
+        minuteur = m
     }
 
     func verrouiller() {
@@ -174,6 +177,7 @@ final class ControleurGarde {
         voile.poser()
         rafraichirVoile()
         echecsDiscrets = 0
+        echecsMotDePasse = 0
         journal = JournalAbsence()
         armerTouchIDDiscret()
         if photoIntrus { Task { _ = await Camera.demanderAutorisation() } }  // l'utilisateur est là : bon moment pour demander
@@ -186,6 +190,12 @@ final class ControleurGarde {
         }
         surChangement()
     }
+
+    /// Le Mac s'éteint ou la session se ferme : le témoin de garde est retiré.
+    /// Session macOS verrouillée : pas de garde automatique derrière l'écran de connexion (deux mots de passe au retour).
+    var sessionVerrouillee = false
+
+    func finDeSession() { gardeEnCours = false }
 
     func deverrouiller() {
         guard etat != .libre else { return }
@@ -367,6 +377,9 @@ final class ControleurGarde {
                 self.surChangement()
             }
         }
+        // Autorisation accordée après le lancement : le filtre démarre sans attendre la première garde (⌃⌘W).
+        // Sous la garde, un filtre mort qui ne repart pas ne garantit plus rien : la vraie session est verrouillée.
+        if !Voile.apercu, Filtre.autorise || etat != .libre, !filtre.demarrer(), etat != .libre { return panneDuFiltre() }
         if etat != .libre {
             // Une app qui active la saisie sécurisée rend le filtre aveugle au clavier ; VoiceOver lit l'écran à voix
             // haute. Dans les deux cas la garde n'est plus garantie : on verrouille la vraie session (audit H2, H5).
@@ -378,7 +391,7 @@ final class ControleurGarde {
         if etat != .libre { rafraichirVoile() }  // batterie à jour même si le relevé des agents tarde
         let b = Batterie.lire()
         if etat != .libre, !b.surSecteur, let n = b.niveau, n <= 20 { alerter(.batterieFaible, "Plus que \(n) % de batterie.") }
-        if etat == .libre, !gardeAutoSuspendue, gardeAutoMinutes > 0, totalActifs > 0 || gardeAutoSansAgent, ReglesGarde.inactivite(materielle: Inactivite.secondes, depuisLevee: Date.now.timeIntervalSince(derniereLevee), depuisTeleassistance: Date.now.timeIntervalSince(filtre.derniereTeleassistance)) > Double(gardeAutoMinutes) * 60 {
+        if etat == .libre, !sessionVerrouillee, !gardeAutoSuspendue, gardeAutoMinutes > 0, totalActifs > 0 || gardeAutoSansAgent, ReglesGarde.inactivite(materielle: Inactivite.secondes, depuisLevee: Date.now.timeIntervalSince(derniereLevee), depuisTeleassistance: Date.now.timeIntervalSince(filtre.derniereTeleassistance)) > Double(gardeAutoMinutes) * 60 {
             Journal.app.info("Garde posée automatiquement après \(self.gardeAutoMinutes) min d'inactivité")
             verrouiller()
         }
@@ -435,8 +448,12 @@ final class ControleurGarde {
             rafraichirVoile()
             surChangement()
         case .licence(let cle):
+            // Sous la garde, pas de fenêtre : une alerte modale ne pourrait pas être fermée et n'importe quelle app
+            // ou page peut ouvrir ce lien. La licence s'active en silence.
+            let activee = Pro.activer(cle)
+            guard etat == .libre else { return }
             let alerte = NSAlert()
-            if Pro.activer(cle), let l = Pro.licence {
+            if activee, let l = Pro.licence {
                 alerte.messageText = "Hoverguard Pro est activé 🎉"
                 alerte.informativeText = "Licence de \(l.email). Merci !"
             } else {

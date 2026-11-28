@@ -8,6 +8,8 @@ final class ControleurEveil {
     private(set) var session: Session?
     private var assertion: AssertionEveil?
     private var minuteur: Timer?
+    /// Type de l'assertion en cours (écran allumé ou non).
+    private var ecranAllumeApplique = false
     private let reglages: UserDefaults
     /// Appelé à chaque changement d'état, pour mettre l'icône à jour.
     var surChangement: () -> Void = {}
@@ -46,14 +48,17 @@ final class ControleurEveil {
             return desactiver()
         }
         assertion = nouvelle
+        ecranAllumeApplique = ecranAllume
         session = existante ?? Session(duree: duree)
         if existante == nil { dureeParDefaut = duree }
         memoriser(session)
         minuteur?.invalidate()
-        minuteur = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+        let m = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.verifier() }
         }
-        minuteur?.tolerance = 3
+        m.tolerance = 3
+        RunLoop.main.add(m, forMode: .common)  // tourne aussi pendant une alerte modale ou un menu ouvert
+        minuteur = m
         Journal.app.info("Éveil activé : \(duree.libelle, privacy: .public)")
         surChangement()
     }
@@ -93,6 +98,8 @@ final class ControleurEveil {
     /// Fin de durée ou batterie trop basse : on rend la main à la veille normale.
     func verifier(maintenant: Date = .now, batterie: EtatBatterie = Batterie.lire()) {
         guard let session else { return }
+        // Réglages › Éveil écrit la préférence sans passer par `ecranAllume` : l'assertion suit au contrôle suivant.
+        if ecranAllume != ecranAllumeApplique { return activer(session.duree, depuis: session) }
         if session.estExpiree(a: maintenant) || ReglesEveil.doitArreter(batterie, seuil: seuilBatterie) {
             desactiver()
         } else {

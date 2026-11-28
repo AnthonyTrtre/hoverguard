@@ -88,6 +88,24 @@ import Testing
         #expect(!Telecommande.estTeleassistance(pid: 1))
     }
 
+    @Test func flechesEtTouchesDeFonctionHorsDuMotDePasse() {
+        // Flèche haut (U+F700), F1 (U+F704) : rien n'est ajouté au mot de passe.
+        #expect(ActionSaisie.depuis(codeTouche: 126, caracteres: "\u{F700}", avecCommande: false, avecControle: false) == nil)
+        #expect(ActionSaisie.depuis(codeTouche: 122, caracteres: "\u{F704}", avecCommande: false, avecControle: false) == nil)
+        #expect(ActionSaisie.depuis(codeTouche: 14, caracteres: "é", avecCommande: false, avecControle: false) == .caractere("é"))
+    }
+
+    @Test func finDeSousAgentTardiveSansAgentFantome() {
+        var suivi = SuiviAgents()
+        suivi.signaler("claude", .travail)
+        suivi.signaler("claude", .fini)
+        suivi.signaler("claude", .sousAgentFin)
+        #expect(suivi.sessions.isEmpty)
+        suivi.signaler("codex", .sousAgentDebut)
+        suivi.signaler("codex", .sousAgentFin)
+        #expect(suivi.actifs() == ["codex"])
+    }
+
     @Test func laLeveeParTouchIDRepousseLaGardeAuto() {
         #expect(ReglesGarde.inactivite(materielle: 3600, depuisLevee: 1) == 1)
         #expect(ReglesGarde.inactivite(materielle: 30, depuisLevee: .infinity) == 30)
@@ -308,11 +326,18 @@ import Testing
 }
 
 @Suite struct LicenceTests {
-    /// Licence réelle signée par la clé privée d'Utahpik (script privé), pour un e-mail d'essai.
-    let vraie = "HG1-ZXNzYWlAZXhlbXBsZS5mcnxwcm98MjAyNi0xMS0wM3wyMDI3LTExLTAz.SNV8NntuHm9fb5myi5UZbD2N1SuTBBwve4jg-6eJ79Y5GocmcZ63iIe1pQtoLiVmdBennTB87Wh8KuyZZbfmBA"
+    /// Licence d'essai signée par une clé fabriquée pour le test : aucune licence valable en vrai dans le dépôt.
+    static let cle = Curve25519.Signing.PrivateKey()
+    static let clePublique = cle.publicKey.rawRepresentation.base64EncodedString()
+    static func signer(_ contenu: String) -> String {
+        let donnees = Data(contenu.utf8)
+        return "HG1-\(donnees.base64URL).\(try! cle.signature(for: donnees).base64URL)"
+    }
+    let vraie = LicenceTests.signer("essai@exemple.fr|pro|2026-11-02|2027-11-03")
+    func lire(_ texte: String) -> Licence? { Licence.lire(texte, clePublique: LicenceTests.clePublique) }
 
     @Test func licenceSigneeAccepteeHorsLigne() throws {
-        let l = try #require(Licence.lire(vraie))
+        let l = try #require(lire(vraie))
         #expect(l.email == "essai@exemple.fr" && l.offre == .pro)
         #expect(l.finMisesAJour == Licence.jour("2027-11-03"))
     }
@@ -321,11 +346,21 @@ import Testing
         // Changer une lettre des données casse la signature : impossible de fabriquer une licence sans la clé privée.
         var morceaux = Array(vraie)
         morceaux[8] = morceaux[8] == "A" ? "B" : "A"
-        #expect(Licence.lire(String(morceaux)) == nil)
+        #expect(lire(String(morceaux)) == nil)
+        // La clé du test ne vaut rien pour l'app : seule la clé d'Utahpik ouvre le Pro.
+        #expect(Licence.lire(vraie) == nil)
         #expect(Licence.lire("HG1-abc.def") == nil)
         #expect(Licence.lire("n'importe quoi") == nil)
         let autreCle = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString()
         #expect(Licence.lire(vraie, clePublique: autreCle) == nil)
+    }
+
+    @Test func licenceDEssaiPublieeAutrefoisRefusee() {
+        // L'ancienne licence d'essai de ce fichier reste dans l'historique du dépôt : son contenu est refusé pour
+        // de bon, même avec une signature valide.
+        #expect(Licence.estRefusee(Data("essai@exemple.fr|pro|2026-11-03|2027-11-03".utf8)))
+        #expect(!Licence.estRefusee(Data("client@exemple.fr|pro|2026-11-03|2027-11-03".utf8)))
+        #expect(lire(LicenceTests.signer("essai@exemple.fr|pro|2026-11-03|2027-11-03")) == nil)
     }
 
     @Test func essaiDe14JoursPuisGratuit() {
@@ -343,7 +378,7 @@ import Testing
     }
 
     @Test func misesAJourCouvertesUnAnSaufFondateur() throws {
-        let l = try #require(Licence.lire(vraie))
+        let l = try #require(lire(vraie))
         #expect(l.couvre(dateDeVersion: Licence.jour("2027-06-01")!))
         #expect(!l.couvre(dateDeVersion: Licence.jour("2028-01-01")!))
         let fondateur = Licence(email: "a@b.c", offre: .fondateur, achat: .now, finMisesAJour: .distantPast)
