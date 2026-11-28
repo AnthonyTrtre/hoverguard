@@ -70,7 +70,7 @@ enum VeilleCapot {
     /// Retire la règle (mot de passe administrateur) et rend la veille au système.
     @MainActor static func retirer() -> Bool {
         empecher(false)
-        return administrateur("/bin/rm -f \(regle)")
+        return administrateur("/bin/rm -f \(regle)", invite: "Hoverguard retire son autorisation de garder le Mac éveillé capot fermé.")
     }
 
     /// Interdit ou permet la veille, sans mot de passe grâce à la règle. Faux si la règle manque.
@@ -87,9 +87,10 @@ enum VeilleCapot {
         return p.terminationStatus == 0
     }
 
-    @MainActor private static func administrateur(_ commande: String) -> Bool {
+    @MainActor private static func administrateur(_ commande: String,
+                                                  invite: String = "Hoverguard veut garder le Mac éveillé capot fermé.") -> Bool {
         let echappee = commande.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let source = "do shell script \"\(echappee)\" with prompt \"Hoverguard veut garder le Mac éveillé capot fermé.\" with administrator privileges"
+        let source = "do shell script \"\(echappee)\" with prompt \"\(invite)\" with administrator privileges"
         var erreur: NSDictionary?
         _ = NSAppleScript(source: source)?.executeAndReturnError(&erreur)
         return erreur == nil
@@ -118,10 +119,12 @@ final class ControleurCapot {
 
     func demarrer() {
         minuteur?.invalidate()
-        minuteur = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        let m = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.verifier() }
         }
-        minuteur?.tolerance = 0.3
+        m.tolerance = 0.3
+        RunLoop.main.add(m, forMode: .common)  // tourne aussi pendant une alerte modale ou un menu ouvert
+        minuteur = m
         verifier()
     }
 
@@ -138,9 +141,12 @@ final class ControleurCapot {
                                                      batterie: Batterie.lire(), seuil: seuilBatterie())
         if empecher != veilleEmpechee, VeilleCapot.autorisee {
             if VeilleCapot.empecher(empecher) {
-                veilleEmpechee = empecher
                 Journal.app.info("Veille capot fermé \(empecher ? "interdite" : "permise", privacy: .public)")
+            } else {
+                Journal.app.error("Veille capot fermé : sudo a refusé (règle écrite pour un autre compte ?)")
             }
+            // Mémorisé même en cas de refus : pas de nouveau sudo chaque seconde, seulement au prochain changement.
+            veilleEmpechee = empecher
         }
         let ferme = Capot.estFerme
         if ReglesCapot.doitVerrouillerSession(option: option, etaitFerme: etaitFerme, estFerme: ferme, etat: etatGarde(),

@@ -48,6 +48,9 @@ final class Delegue: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdater
 
     func applicationWillTerminate(_ notification: Notification) {
         capot.arreter()
+        // Extinction ou fermeture de session sous la garde : la prochaine ouverture de session passe déjà par le mot
+        // de passe de macOS, inutile de la reverrouiller au lancement suivant.
+        if extinction { garde.finDeSession() }
         if quitterDemande { eveil.desactiver() } else { eveil.suspendre() }
     }
 
@@ -65,7 +68,11 @@ final class Delegue: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdater
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil,
                                                           queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.extinction = true }
+            MainActor.assumeIsolated {
+                self?.extinction = true
+                // Extinction annulée par une autre app : le drapeau ne doit pas autoriser un « quitter » plus tard.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 60) { self?.extinction = false }
+            }
         }
         menu.delegate = self
         item.menu = menu
@@ -97,7 +104,11 @@ final class Delegue: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdater
         }
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil,
                                                             queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.garde.gardeAutoSuspendue = false }
+            MainActor.assumeIsolated { self?.garde.gardeAutoSuspendue = false; self?.garde.sessionVerrouillee = true }
+        }
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil,
+                                                            queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.garde.sessionVerrouillee = false }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.sessionDidBecomeActiveNotification,
                                                           object: nil, queue: .main) { [weak self] _ in

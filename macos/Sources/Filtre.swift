@@ -30,7 +30,12 @@ final class Filtre {
 
     @discardableResult
     func demarrer() -> Bool {
-        guard tap == nil else { return true }
+        // Un tap coupé par macOS (autorisation retirée puis rendue…) reste dans `tap` : on le jette et on le recrée,
+        // sinon la garde se poserait avec un filtre mort.
+        if tap != nil {
+            if actif { return true }
+            arreter()
+        }
         let types: [CGEventType] = [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .leftMouseUp, .rightMouseDown,
                                     .rightMouseUp, .otherMouseDown, .otherMouseUp, .leftMouseDragged,
                                     .rightMouseDragged, .otherMouseDragged, .scrollWheel, .mouseMoved,
@@ -50,7 +55,7 @@ final class Filtre {
         source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        return true
+        return actif
     }
 
     func arreter() {

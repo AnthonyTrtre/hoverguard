@@ -17,16 +17,20 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "8.0.x"
       - name: Tests
         run: dotnet test windows/tests/Hoverguard.Tests -c Release
       - name: "Installateur et mises à jour (édition de lancement : Pro offert aux 1 000 premiers)"
         shell: pwsh
+        env:
+          ETIQUETTE: ${{ github.ref_name }}
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
+          # L'étiquette arrive par l'environnement, jamais collée dans le script, et doit être de la forme v1.2.3.
+          if ($env:ETIQUETTE -notmatch '^v\d+\.\d+\.\d+$') { throw "Étiquette inattendue : $env:ETIQUETTE" }
+          $version = $env:ETIQUETTE.TrimStart("v")
           # Dossier autonome (pas un seul fichier : démarrage rapide), empaqueté par Velopack (MIT) en un installateur
           # sans droits d'administrateur et en paquets de mise à jour lus par les apps installées.
           dotnet publish windows/src/Hoverguard/Hoverguard.csproj -c Release -r win-x64 --self-contained `
@@ -41,25 +45,30 @@ jobs:
             ForEach-Object { "$($_.Hash.ToLower())  Hoverguard-Setup.exe" } |
             Out-File -Encoding ascii -NoNewline publication/Hoverguard-Setup.exe.sha256
           Get-ChildItem publication | ForEach-Object { "$($_.Name)  $([math]::Round($_.Length/1MB,1)) Mo" }
+      # Avec l'outil gh du runner plutôt qu'une action tierce : rien d'extérieur ne reçoit le jeton en écriture.
       - name: Release (brouillon)
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          name: Hoverguard ${{ github.ref_name }}
-          files: |
-            publication/*
-          body: |
-            ## Installer
-            **Mac (macOS 26+)** : téléchargez le `.dmg`, glissez Hoverguard dans Applications. Au premier lancement,
-            Réglages Système › Confidentialité et sécurité › **Ouvrir quand même**, puis autorisez Hoverguard dans
-            **Accessibilité** (une seule fois : les mises à jour gardent l'autorisation).
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETTE: ${{ github.ref_name }}
+        run: |
+          $notes = @'
+          ## Installer
+          **Mac (macOS 26+)** : téléchargez le `.dmg`, glissez Hoverguard dans Applications. Au premier lancement,
+          Réglages Système › Confidentialité et sécurité › **Ouvrir quand même**, puis autorisez Hoverguard dans
+          **Accessibilité** (une seule fois : les mises à jour gardent l'autorisation).
 
-            **Windows 10/11** : téléchargez `Hoverguard-Setup.exe` et lancez-le (installation sans droits
-            d'administrateur, mises à jour automatiques). SmartScreen peut afficher « Windows a protégé votre
-            ordinateur » : *Informations complémentaires* › *Exécuter quand même* (l'installateur n'est pas signé).
+          **Windows 10/11** : téléchargez `Hoverguard-Setup.exe` et lancez-le (installation sans droits
+          d'administrateur, mises à jour automatiques). SmartScreen peut afficher « Windows a protégé votre
+          ordinateur » : *Informations complémentaires* › *Exécuter quand même* (l'installateur n'est pas signé).
 
-            **Mises à jour (Mac)** : automatiques à partir de cette version, signées par Utahpik, jamais pendant une garde.
+          **Mises à jour (Mac)** : automatiques à partir de cette version, signées par Utahpik, jamais pendant une garde.
 
-            **Vérifier un téléchargement** : comparez la somme SHA-256 du fichier avec le `.sha256` publié.
+          **Vérifier un téléchargement** : comparez la somme SHA-256 du fichier avec le `.sha256` publié.
 
-            🎁 Cette version est l'**édition de lancement** : Hoverguard Pro est offert à vie (Fondateurs).
+          🎁 Cette version est l'**édition de lancement** : Hoverguard Pro est offert à vie (Fondateurs).
+          '@
+          $notes | Out-File -Encoding utf8 notes.md
+          $fichiers = (Get-ChildItem publication -File).FullName
+          gh release create $env:ETIQUETTE @fichiers --repo $env:GITHUB_REPOSITORY --draft --verify-tag --title "Hoverguard $env:ETIQUETTE" --notes-file notes.md
+          if ($LASTEXITCODE -ne 0) { throw "gh release create a échoué ($LASTEXITCODE)" }

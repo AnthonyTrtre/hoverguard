@@ -24,11 +24,19 @@ struct Licence: Equatable, Sendable {
               let donnees = Data(base64URL: String(morceaux[0])), let signature = Data(base64URL: String(morceaux[1])),
               let brute = Data(base64Encoded: clePublique),
               let cle = try? Curve25519.Signing.PublicKey(rawRepresentation: brute),
-              cle.isValidSignature(signature, for: donnees),
+              cle.isValidSignature(signature, for: donnees), !estRefusee(donnees),
               let champs = String(data: donnees, encoding: .utf8)?.split(separator: "|", omittingEmptySubsequences: false),
               champs.count == 4, let offre = Offre(rawValue: String(champs[1])),
               let achat = jour(String(champs[2])), let fin = jour(String(champs[3])) else { return nil }
         return Licence(email: String(champs[0]), offre: offre, achat: achat, finMisesAJour: fin)
+    }
+
+    /// Licences retirées (empreinte SHA-256 de leurs données) : une licence d'essai a figuré dans les tests du dépôt
+    /// public et reste dans son historique.
+    static let refusees: Set<String> = ["91088dfa894f1f786f98e9e1a8a7cbddfb8752ef19ebe38daa1cfb91654d8ae1"]
+
+    static func estRefusee(_ donnees: Data) -> Bool {
+        refusees.contains(SHA256.hash(data: donnees).map { String(format: "%02x", $0) }.joined())
     }
 
     /// La licence couvre-t-elle une version de l'app compilée à cette date ?

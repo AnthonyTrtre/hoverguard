@@ -56,7 +56,9 @@ enum ActionSaisie: Equatable, Sendable {
         case 53: return .annuler
         default:
             guard !avecCommande, !avecControle, let c = caracteres, !c.isEmpty,
-                  c.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) else { return nil }
+                  // Flèches, F1-F12, Début, Fin… : caractères à usage privé (U+F700 et suivants), jamais un mot de passe.
+                  c.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0)
+                      && !(0xF700...0xF8FF).contains($0.value) }) else { return nil }
             return .caractere(c)
         }
     }
@@ -142,6 +144,8 @@ struct SuiviAgents: Equatable, Sendable {
     }
 
     mutating func signaler(_ agent: String, _ etat: Etat, date: Date = .now) {
+        // Fin de sous-agent arrivée après la fin de la session (ordre des hooks non garanti) : pas d'agent fantôme.
+        if etat == .sousAgentFin, sessions[agent] == nil { return }
         if sessions[agent] == nil, sessions.count >= Self.maxSessions {
             purger(a: date)
             if sessions.count >= Self.maxSessions, let plusVieille = sessions.min(by: { $0.value.date < $1.value.date }) {
