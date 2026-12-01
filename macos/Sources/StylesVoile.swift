@@ -186,8 +186,9 @@ private struct VueRadar: View {
     }
 
     private func dessiner(_ c: GraphicsContext, _ taille: CGSize, t: Double) {
-        let centre = CGPoint(x: taille.width / 2, y: taille.height * 0.42)
-        let rayon = min(taille.width, taille.height) * 0.34
+        // Au-dessus des textes du bas, même sur un écran peu haut.
+        let centre = CGPoint(x: taille.width / 2, y: taille.height * 0.36)
+        let rayon = min(taille.width, taille.height) * 0.28
         let cercle = { (r: CGFloat) in Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: r * 2, height: r * 2)) }
 
         // Grille : anneaux, axes et graduations.

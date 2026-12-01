@@ -63,6 +63,7 @@ internal sealed class ControleurGarde
     {
         this.reglages = reglages;
         this.enregistrer = enregistrer;
+        Voile.Reglages = reglages;
         interface_ = Dispatcher.CurrentDispatcher;
         Filtre.SurPoser = () => interface_.BeginInvoke(() => { Filtre.Masquer(); _ = Verrouiller(); });
         Filtre.SurReveil = () => interface_.BeginInvoke(Reveiller);

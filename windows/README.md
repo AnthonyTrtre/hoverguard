@@ -191,10 +191,18 @@ sol réfléchissant qui se fond dans le noir, dix lasers qui balaient tout l'éc
 allégée (sans ombres ni reflet, 20 images/s au lieu de 30). Pour le regarder dans un navigateur pendant le
 développement : servez `src/Hoverguard/Web/` en HTTP local et ouvrez `drone.html` (démonstration des trois modes).
 
+## Styles du voile
+Réglages › Garde › Voile : drone (la page three.js ci-dessus), votre image, horloge géante, aurore ou radar. Les quatre
+derniers sont dessinés par `src/Hoverguard/Web/styles.html` (toile 2D, 30 images/s sur l'écran principal, 15 ailleurs),
+comme sur Mac (`macos/Sources/StylesVoile.swift`). « Votre image » prend une image ou un dossier (JPEG, PNG, WebP,
+GIF, BMP ; 500 au plus, une toutes les 30 s) : la page demande `image-voile/<n>` et Hoverguard ne renvoie que le
+fichier n° n de la liste dressée à la pose de la garde, jamais un chemin choisi par la page. Sans image lisible, le
+drone reprend la garde.
+
 ## Données locales
 | Quoi | Où |
 |---|---|
-| Réglages | `%APPDATA%\Utahpik\Hoverguard\reglages.json` |
+| Réglages (dont `styleVoile` et `imageVoile`) | `%APPDATA%\Utahpik\Hoverguard\reglages.json` |
 | Journal (1 Mo au plus, sans mot de passe) | `%LOCALAPPDATA%\Utahpik\Hoverguard\journal.txt` |
 | Dernier rapport de plantage | `%LOCALAPPDATA%\Utahpik\Hoverguard\plantage.txt` |
 | Photos d'intrus | `%LOCALAPPDATA%\Utahpik\Hoverguard\intrus\` |

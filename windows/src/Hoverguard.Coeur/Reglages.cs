@@ -44,6 +44,12 @@ public sealed class Reglages
     /// <summary>Mises à jour automatiques depuis les Releases GitHub (même clé que la version macOS / Sparkle).</summary>
     [JsonPropertyName("SUEnableAutomaticChecks")] public bool MisesAJourAuto { get; set; } = true;
 
+    /// <summary>Fond du voile (<see cref="StylesVoile"/>) ; même clé que la version macOS.</summary>
+    [JsonPropertyName("styleVoile")] public string StyleVoile { get; set; } = StylesVoile.Drone;
+
+    /// <summary>Image ou dossier d'images du style « Votre image » (chemin local).</summary>
+    [JsonPropertyName("imageVoile")] public string ImageVoile { get; set; } = "";
+
     /// <summary>Le premier lancement a déjà inscrit l'ouverture au démarrage de session.</summary>
     [JsonPropertyName("premierLancementFait")] public bool PremierLancementFait { get; set; }
 
@@ -89,6 +95,9 @@ public sealed class Reglages
         SeuilBatterie = Math.Clamp(SeuilBatterie, 0, 100);
         if (!Enum.IsDefined(DureeParDefaut)) DureeParDefaut = Duree.Indefinie;
         Notifications = false;  // pas de canal sous Windows pour l'instant
+        if (StyleVoile is null || !StylesVoile.Tous.Contains(StyleVoile)) StyleVoile = StylesVoile.Drone;
+        ImageVoile = (ImageVoile ?? "").Trim();
+        if (ImageVoile.Length > 1024) ImageVoile = "";
     }
 }
 
