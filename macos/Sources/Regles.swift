@@ -100,6 +100,52 @@ enum ReglesVol {
     static let pause: ClosedRange<TimeInterval> = 4...8
 }
 
+/// Ce que montre le voile derrière les textes. Même clé (`styleVoile`) et mêmes valeurs que la version Windows.
+enum StyleVoile: String, CaseIterable, Identifiable, Sendable {
+    case drone, image, horloge, aurore, radar
+
+    var id: Self { self }
+    var titre: String {
+        switch self {
+        case .drone: "Drone"
+        case .image: "Votre image"
+        case .horloge: "Horloge géante"
+        case .aurore: "Aurore"
+        case .radar: "Radar"
+        }
+    }
+
+    /// « Votre image » sans aucune image lisible : le drone reprend la garde.
+    static func effectif(_ texte: String?, images: Int) -> StyleVoile {
+        let style = texte.flatMap(StyleVoile.init(rawValue:)) ?? .drone
+        return style == .image && images == 0 ? .drone : style
+    }
+}
+
+/// Images du style « Votre image » (`imageVoile`) : un fichier, ou les images d'un dossier (sans ses sous-dossiers,
+/// par ordre alphabétique, 500 au plus). Lues sur le disque seulement, jamais sur le réseau.
+enum ImagesVoile {
+    static let extensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "tif", "tiff", "bmp"]
+    static let maximum = 500
+    /// Durée de chaque image d'un dossier, en secondes.
+    static let duree: TimeInterval = 30
+
+    static func estImage(_ url: URL) -> Bool { extensions.contains(url.pathExtension.lowercased()) }
+
+    static func lister(_ chemin: String?) -> [URL] {
+        guard let chemin, !chemin.isEmpty else { return [] }
+        let url = URL(fileURLWithPath: chemin)
+        var dossier: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &dossier) else { return [] }
+        guard dossier.boolValue else { return estImage(url) ? [url] : [] }
+        let contenu = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                                                                     options: [.skipsHiddenFiles])) ?? []
+        return Array(contenu.filter { estImage($0) && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            .prefix(maximum))
+    }
+}
+
 enum ReglesGarde {
     /// Mots de passe faux : libre jusqu'à 5 erreurs, puis 3 s, 6 s, 9 s… plafonné à 2 min. Touch ID reste possible.
     static func attenteApres(echecs: Int) -> TimeInterval? {

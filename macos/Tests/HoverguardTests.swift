@@ -443,3 +443,29 @@ import Testing
         #expect(ReglesCapot.regleSudo(compte: "moi") == "moi ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 1, /usr/bin/pmset -a disablesleep 0")
     }
 }
+
+@Suite struct StylesVoileTests {
+    @Test func styleInconnuOuImageAbsenteDonneLeDrone() {
+        #expect(StyleVoile.effectif(nil, images: 0) == .drone)
+        #expect(StyleVoile.effectif("n'importe quoi", images: 3) == .drone)
+        #expect(StyleVoile.effectif("image", images: 0) == .drone)
+        #expect(StyleVoile.effectif("image", images: 1) == .image)
+        #expect(StyleVoile.effectif("radar", images: 0) == .radar)
+        // Mêmes valeurs que la version Windows (clé partagée `styleVoile`).
+        #expect(StyleVoile.allCases.map(\.rawValue) == ["drone", "image", "horloge", "aurore", "radar"])
+    }
+
+    @Test func imagesDUnFichierOuDUnDossier() throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("voile-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dossier.appendingPathComponent("sous-dossier.jpg"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        for nom in ["b.JPG", "a10.png", "a2.heic", "notes.txt", ".cachee.png"] {
+            try Data([1]).write(to: dossier.appendingPathComponent(nom))
+        }
+        #expect(ImagesVoile.lister(dossier.path).map(\.lastPathComponent) == ["a2.heic", "a10.png", "b.JPG"])
+        #expect(ImagesVoile.lister(dossier.appendingPathComponent("b.JPG").path).count == 1)
+        #expect(ImagesVoile.lister(dossier.appendingPathComponent("notes.txt").path).isEmpty)
+        #expect(ImagesVoile.lister(dossier.appendingPathComponent("absente.png").path).isEmpty)
+        #expect(ImagesVoile.lister("").isEmpty)
+    }
+}

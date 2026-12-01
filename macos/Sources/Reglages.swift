@@ -1,6 +1,7 @@
 import AppKit
 import SocleBarreDeMenus
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Fenêtre de réglages (⌘,) : tout ce que le menu de la barre propose, rangé par onglets, et l'écran « À propos ».
 /// Les valeurs vivent dans UserDefaults, sous les mêmes clés que les contrôleurs.
@@ -92,6 +93,8 @@ private struct General: View {
     @AppStorage("capotFerme") private var capotFerme = false
     @AppStorage("rapportAuRetour") private var rapportAuRetour = false
     @AppStorage("intensiteLasers") private var lasers = 0.35
+    @AppStorage("styleVoile") private var style = StyleVoile.drone.rawValue
+    @AppStorage("imageVoile") private var imageVoile = ""
     var garde: ControleurGarde?
     @State private var connexion = OuvertureALaConnexion.active
 
@@ -127,6 +130,35 @@ private struct General: View {
                 Text("Sinon, il reste disponible dans le menu : « Rapport de la dernière garde… ».")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Voile") {
+                Picker("Style", selection: $style) {
+                    ForEach(StyleVoile.allCases) { Text($0.titre).tag($0.rawValue) }
+                }
+                if style == StyleVoile.image.rawValue {
+                    let images = ImagesVoile.lister(imageVoile)
+                    LabeledContent("Image ou dossier") {
+                        HStack {
+                            Text(imageVoile.isEmpty ? "Aucun" : URL(fileURLWithPath: imageVoile).lastPathComponent)
+                                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            Button("Choisir…") { choisirImage() }
+                        }
+                    }
+                    Text(images.isEmpty ? "Choisissez une image, ou un dossier : ses images défilent toutes les 30 secondes. Sans image lisible, le drone garde le voile."
+                                        : images.count == 1 ? "Une image, avec un zoom très lent." : "\(images.count) images, une toutes les 30 secondes.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if style != StyleVoile.drone.rawValue {
+                    // Aperçu en direct (le drone, lui, se voit à la première garde).
+                    let images = ImagesVoile.lister(imageVoile)
+                    FondVoile(style: StyleVoile.effectif(style, images: images.count), images: images, agentsActifs: 2)
+                        .id(style + imageVoile)
+                        .aspectRatio(16 / 10, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 10))
+                }
+                TextField("Phrase affichée", text: $phrase, prompt: Text("Vide = une phrase drôle au hasard"))
+            }
+            if style == StyleVoile.drone.rawValue {
             Section("Lasers du drone") {
                 Picker("Luminosité", selection: $lasers) {
                     Text("Éteints").tag(0.0)
@@ -137,8 +169,6 @@ private struct General: View {
                 .pickerStyle(.segmented)
                 .onChange(of: lasers) { garde?.intensiteLasers = $1 }
             }
-            Section("Voile") {
-                TextField("Phrase affichée", text: $phrase, prompt: Text("Vide = une phrase drôle au hasard"))
             }
             Section("Lever la garde") {
                 Text("Posez le doigt sur Touch ID, ou appuyez sur une touche puis tapez le mot de passe de la session. Échap renvoie le drone surveiller.")
@@ -149,6 +179,18 @@ private struct General: View {
                 .onChange(of: connexion) { if $1 != OuvertureALaConnexion.active { OuvertureALaConnexion.basculer() } }
         }
         .formStyle(.grouped)
+    }
+
+    /// Une image ou un dossier, choisi par l'utilisateur ; seul le chemin est gardé.
+    private func choisirImage() {
+        let panneau = NSOpenPanel()
+        panneau.canChooseFiles = true
+        panneau.canChooseDirectories = true
+        panneau.allowsMultipleSelection = false
+        panneau.allowedContentTypes = [.image]
+        panneau.prompt = "Choisir"
+        panneau.message = "Une image, ou un dossier d'images qui défileront sur le voile"
+        if panneau.runModal() == .OK, let url = panneau.url { imageVoile = url.path }
     }
 }
 

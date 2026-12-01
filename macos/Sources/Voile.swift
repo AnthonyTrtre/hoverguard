@@ -17,6 +17,9 @@ final class EtatVoile {
     var verification = false
     var derniereActivite = Date.now
     var intensiteLasers = 0.35
+    /// Style choisi dans les réglages, relu à chaque garde.
+    var style = StyleVoile.drone
+    var images: [URL] = []
 }
 
 
@@ -43,6 +46,9 @@ final class Voile {
 
     func poser() {
         retirer()
+        let reglages = UserDefaults.standard
+        etat.images = ImagesVoile.lister(reglages.string(forKey: "imageVoile"))
+        etat.style = StyleVoile.effectif(reglages.string(forKey: "styleVoile"), images: etat.images.count)
         for ecran in NSScreen.screens {
             let f = NSWindow(contentRect: ecran.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: ecran)
             f.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
@@ -105,8 +111,8 @@ private struct VueVoile: View {
 
     var body: some View {
         ZStack {
-            VueDrone(enVol: etat.enVol, approche: etat.approche, principal: principal,
-                     intensiteLasers: etat.intensiteLasers)
+            FondVoile(style: etat.style, images: etat.images, enVol: etat.enVol, approche: etat.approche,
+                      agentsActifs: etat.agentsActifs, principal: principal, intensiteLasers: etat.intensiteLasers)
                 .ignoresSafeArea()
             VStack(spacing: 14) {
                 Spacer()
@@ -150,12 +156,17 @@ private struct VueVoile: View {
                     .padding(.horizontal, 18).padding(.vertical, 8)
                     .background(.orange.opacity(0.15), in: .capsule)
             }
-            TimelineView(.periodic(from: .now, by: 30)) { contexte in
-                Text(contexte.date.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: 54, weight: .thin, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.8))
+            // Le style « Horloge géante » affiche déjà l'heure au centre.
+            if etat.style != .horloge {
+                TimelineView(.periodic(from: .now, by: 30)) { contexte in
+                    Text(contexte.date.formatted(date: .omitted, time: .shortened))
+                        .font(.system(size: 54, weight: .thin, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.8))
+                }
             }
         }
+        // Lisible sur une photo ou une aurore claire.
+        .shadow(color: .black.opacity(0.7), radius: 12)
         .transition(.opacity)
     }
 
