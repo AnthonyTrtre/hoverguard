@@ -29,7 +29,7 @@ final class FenetreReglages {
     }
 
     enum Onglet: Hashable, CaseIterable, Identifiable {
-        case general, agents, alertes, eveil, pro, aPropos
+        case general, agents, alertes, eveil, aPropos
         var id: Self { self }
         var titre: String {
             switch self {
@@ -37,7 +37,6 @@ final class FenetreReglages {
             case .agents: "Agents"
             case .alertes: "Alertes"
             case .eveil: "Éveil"
-            case .pro: "Pro"
             case .aPropos: "À propos"
             }
         }
@@ -47,7 +46,6 @@ final class FenetreReglages {
             case .agents: "person.3"
             case .alertes: "bell.badge"
             case .eveil: "bolt"
-            case .pro: "sparkles"
             case .aPropos: "info.circle"
             }
         }
@@ -63,7 +61,7 @@ private struct VueReglages: View {
         _onglet = State(initialValue: onglet)
     }
 
-    // Barre latérale, comme Réglages Système : six rubriques tiennent sans menu de débordement.
+    // Barre latérale, comme Réglages Système : cinq rubriques tiennent sans menu de débordement.
     var body: some View {
         NavigationSplitView {
             List(FenetreReglages.Onglet.allCases, selection: $onglet) { o in
@@ -78,7 +76,6 @@ private struct VueReglages: View {
                 case .agents: Agents(garde: garde)
                 case .alertes: Alertes()
                 case .eveil: Eveil()
-                case .pro: OngletPro()
                 case .aPropos: APropos()
                 }
             }
@@ -237,60 +234,6 @@ private struct Eveil: View {
             Section("Pendant la garde") {
                 Text("Le Mac reste toujours éveillé, et le voile demande d'être branché quand il passe sur batterie.")
                     .foregroundStyle(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
-private struct OngletPro: View {
-    @State private var etat = Pro.etat
-    @State private var saisie = ""
-    @State private var erreur = false
-
-    private let fonctions = [
-        ("chart.bar.xaxis", "Tableau de bord des agents", "temps de travail, sessions, sous-agents, chronologie"),
-        ("eurosign.circle", "Coût des agents", "jetons et euros par agent et par jour, alerte de budget"),
-        ("list.bullet.rectangle", "Journal de l'absence", "ce que les agents ont fait pendant que vous n'étiez pas là"),
-        ("bell.and.waves.left.and.right", "Notifications partout", "ntfy, Pushover, Slack, Discord, Telegram, webhook"),
-        ("video", "Vidéo de l'intrus", "quelques secondes au lieu d'une photo"),
-        ("paintpalette", "Drones, thèmes et sons", "autres modèles, couleurs des lasers, votre logo sur le voile"),
-    ]
-
-    var body: some View {
-        Form {
-            Section {
-                switch etat {
-                case .gratuit:
-                    Text("Hoverguard est gratuit et le restera : toute la protection est dans la version gratuite. Le Pro ajoute de quoi suivre vos agents et personnaliser la garde.")
-                case .essai(let jours):
-                    Label("Essai Pro : encore \(jours) jour\(jours > 1 ? "s" : "")", systemImage: "sparkles").foregroundStyle(.cyan)
-                case .pro(let l):
-                    Label("Hoverguard Pro, licence de \(l.email)", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                case .lancement:
-                    Label("Fondateur : Pro offert à vie, vous faites partie des 1 000 premiers 🎉", systemImage: "gift.fill").foregroundStyle(.green)
-                }
-            }
-            Section("Ce que le Pro ajoutera") {
-                ForEach(fonctions, id: \.1) { icone, titre, detail in
-                    Label { VStack(alignment: .leading) { Text(titre); Text(detail).font(.caption).foregroundStyle(.secondary) } }
-                        icon: { Image(systemName: icone) }
-                }
-                Text("En préparation : les fonctions arrivent avec les prochaines versions.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Licence") {
-                HStack {
-                    TextField("Collez votre licence (HG1-…)", text: $saisie)
-                    Button("Activer") {
-                        erreur = !Pro.activer(saisie)
-                        if !erreur { saisie = ""; etat = Pro.etat }
-                    }
-                    .disabled(saisie.isEmpty)
-                }
-                if erreur { Text("Licence non reconnue. Vérifiez qu'elle est complète.").foregroundStyle(.red) }
-                if let achat = Pro.urlAchat { Link("Acheter Hoverguard Pro", destination: achat) }
-                if let soutien = Pro.urlSoutien { Link("Soutenir Utahpik", destination: soutien) }
-                Text("La licence est vérifiée sur ce Mac, sans connexion internet.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

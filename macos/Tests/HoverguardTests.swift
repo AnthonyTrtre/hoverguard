@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import SocleEnergie
 import Testing
@@ -322,67 +321,6 @@ import Testing
         let reponses = [l.autoriser(.intrus, a: t0), l.autoriser(.intrus, a: t0.addingTimeInterval(60)),
                         l.autoriser(.agentAttend, a: t0.addingTimeInterval(60)), l.autoriser(.intrus, a: t0.addingTimeInterval(301))]
         #expect(reponses == [true, false, true, true])
-    }
-}
-
-@Suite struct LicenceTests {
-    /// Licence d'essai signée par une clé fabriquée pour le test : aucune licence valable en vrai dans le dépôt.
-    static let cle = Curve25519.Signing.PrivateKey()
-    static let clePublique = cle.publicKey.rawRepresentation.base64EncodedString()
-    static func signer(_ contenu: String) -> String {
-        let donnees = Data(contenu.utf8)
-        return "HG1-\(donnees.base64URL).\(try! cle.signature(for: donnees).base64URL)"
-    }
-    let vraie = LicenceTests.signer("essai@exemple.fr|pro|2026-11-02|2027-11-03")
-    func lire(_ texte: String) -> Licence? { Licence.lire(texte, clePublique: LicenceTests.clePublique) }
-
-    @Test func licenceSigneeAccepteeHorsLigne() throws {
-        let l = try #require(lire(vraie))
-        #expect(l.email == "essai@exemple.fr" && l.offre == .pro)
-        #expect(l.finMisesAJour == Licence.jour("2027-11-03"))
-    }
-
-    @Test func licenceModifieeOuInventeeRefusee() {
-        // Changer une lettre des données casse la signature : impossible de fabriquer une licence sans la clé privée.
-        var morceaux = Array(vraie)
-        morceaux[8] = morceaux[8] == "A" ? "B" : "A"
-        #expect(lire(String(morceaux)) == nil)
-        // La clé du test ne vaut rien pour l'app : seule la clé d'Utahpik ouvre le Pro.
-        #expect(Licence.lire(vraie) == nil)
-        #expect(Licence.lire("HG1-abc.def") == nil)
-        #expect(Licence.lire("n'importe quoi") == nil)
-        let autreCle = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString()
-        #expect(Licence.lire(vraie, clePublique: autreCle) == nil)
-    }
-
-    @Test func licenceDEssaiPublieeAutrefoisRefusee() {
-        // L'ancienne licence d'essai de ce fichier reste dans l'historique du dépôt : son contenu est refusé pour
-        // de bon, même avec une signature valide.
-        #expect(Licence.estRefusee(Data("essai@exemple.fr|pro|2026-11-03|2027-11-03".utf8)))
-        #expect(!Licence.estRefusee(Data("client@exemple.fr|pro|2026-11-03|2027-11-03".utf8)))
-        #expect(lire(LicenceTests.signer("essai@exemple.fr|pro|2026-11-03|2027-11-03")) == nil)
-    }
-
-    @Test func essaiDe14JoursPuisGratuit() {
-        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-        let version = t0
-        #expect(EtatPro.calculer(licence: nil, debutEssai: nil, dateDeVersion: version) == .gratuit)
-        #expect(EtatPro.calculer(licence: nil, debutEssai: t0, dateDeVersion: version, maintenant: t0) == .essai(joursRestants: 14))
-        #expect(EtatPro.calculer(licence: nil, debutEssai: t0, dateDeVersion: version, maintenant: t0.addingTimeInterval(15 * 86_400)) == .gratuit)
-    }
-
-    @Test func lienDActivation() throws {
-        let url = try #require(URL(string: "hoverguard://licence?cle=\(vraie)"))
-        #expect(Ordre(url: url) == .licence(vraie))
-        #expect(Ordre(url: URL(string: "hoverguard://licence?cle=autre")!) == nil)
-    }
-
-    @Test func misesAJourCouvertesUnAnSaufFondateur() throws {
-        let l = try #require(lire(vraie))
-        #expect(l.couvre(dateDeVersion: Licence.jour("2027-06-01")!))
-        #expect(!l.couvre(dateDeVersion: Licence.jour("2028-01-01")!))
-        let fondateur = Licence(email: "a@b.c", offre: .fondateur, achat: .now, finMisesAJour: .distantPast)
-        #expect(fondateur.couvre(dateDeVersion: .distantFuture))
     }
 }
 

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Fabrique la version Mac téléchargeable de Hoverguard : build Release (édition de lancement si demandée), signature
+# Fabrique la version Mac téléchargeable de Hoverguard : build Release, signature
 # Developer ID, DMG, notarisation Apple, agrafage, vérification Gatekeeper ; plus l'archive de mise à jour Sparkle
 # (Hoverguard-<version>.zip, signée EdDSA) et appcast.xml, à joindre à la même Release GitHub : les apps installées
 # lisent releases/latest/download/appcast.xml et se mettent à jour seules.
@@ -15,14 +15,14 @@
 # le certificat gratuit « Utahpik Code Signing » (Scripts/creer-certificat.sh) : même identité à chaque version, donc
 # l'autorisation Accessibilité est gardée après les mises à jour ; pas de notarisation.
 #
-# Usage : Scripts/publier-mac.sh <version> [--lancement]     ex. Scripts/publier-mac.sh 1.0.0 --lancement
+# Usage : Scripts/publier-mac.sh <version>                 ex. Scripts/publier-mac.sh 1.2.0
 #         Scripts/publier-mac.sh <version> --essai            → signature locale jetable, pour tester le script
 set -euo pipefail
 cd "${0:A:h}/.."
 
-VERSION=${1:?usage : publier-mac.sh <version> [--lancement|--essai]}
-LANCEMENT=0; ESSAI=0
-for a in "${@:2}"; do [[ $a == --lancement ]] && LANCEMENT=1; [[ $a == --essai ]] && ESSAI=1; done
+VERSION=${1:?usage : publier-mac.sh <version> [--essai]}
+ESSAI=0
+for a in "${@:2}"; do [[ $a == --essai ]] && ESSAI=1; done
 SORTIE="$HOME/Developer/builds/hoverguard-publication"
 DD="$SORTIE/derived"
 APP="$DD/Build/Products/Release/Hoverguard.app"
@@ -43,13 +43,9 @@ else
   echo "Signature : $IDENTITE"
 fi
 
-CONDITIONS='$(inherited)'
-(( LANCEMENT )) && CONDITIONS='$(inherited) EDITION_LANCEMENT' && echo "Édition de lancement : Pro offert à vie aux Fondateurs"
-
 xcodegen generate -q
 xcodebuild -project Hoverguard.xcodeproj -scheme Hoverguard -configuration Release -derivedDataPath "$DD" \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M%S)" \
-  SWIFT_ACTIVE_COMPILATION_CONDITIONS="$CONDITIONS" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITE" DEVELOPMENT_TEAM="$EQUIPE" \
   OTHER_CODE_SIGN_FLAGS="--options=runtime $([[ $IDENTITE == Developer\ ID* ]] && echo --timestamp)" -quiet build
 

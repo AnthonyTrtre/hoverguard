@@ -57,7 +57,6 @@ final class Delegue: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdater
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Pendant les tests l'app sert d'hôte : pas de filtre d'entrées, pas d'inscription au démarrage.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
-        Pro.accorderProLancementSiEdition()
         miseAJour = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
         #if DEBUG
         // Vérification visuelle : `HOVERGUARD_REGLAGES=1` ouvre les réglages au lancement.

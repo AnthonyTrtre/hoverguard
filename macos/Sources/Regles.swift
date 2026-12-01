@@ -187,9 +187,6 @@ struct SuiviAgents: Equatable, Sendable {
 enum Ordre: Equatable, Sendable {
     case agent(nom: String, etat: SuiviAgents.Etat)
     case verrouiller
-    /// `hoverguard://licence?cle=HG1-…` : lien envoyé avec une licence (achat ou cadeau). Sans danger : une licence
-    /// ne s'active que si sa signature Utahpik est valide.
-    case licence(String)
 
     /// `hoverguard://agent?nom=claude&etat=travail`, `hoverguard://verrouiller`.
     /// Volontairement aucun ordre pour LEVER la garde : n'importe quelle page web ou app peut ouvrir une URL.
@@ -202,9 +199,6 @@ enum Ordre: Equatable, Sendable {
             guard let etat = valeur("etat").flatMap(SuiviAgents.Etat.init(rawValue:)) else { return nil }
             self = .agent(nom: Regles.nomAgentPropre(valeur("nom") ?? ""), etat: etat)
         case "verrouiller": self = .verrouiller
-        case "licence":
-            guard let cle = valeur("cle"), cle.hasPrefix("HG1-"), cle.count < 2_000 else { return nil }
-            self = .licence(cle)
         default: return nil
         }
     }
