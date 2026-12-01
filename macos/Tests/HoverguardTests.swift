@@ -452,7 +452,9 @@ import Testing
         #expect(StyleVoile.effectif("image", images: 1) == .image)
         #expect(StyleVoile.effectif("radar", images: 0) == .radar)
         // Mêmes valeurs que la version Windows (clé partagée `styleVoile`).
-        #expect(StyleVoile.allCases.map(\.rawValue) == ["drone", "image", "horloge", "aurore", "radar"])
+        #expect(StyleVoile.allCases.map(\.rawValue) == ["drone", "galerie", "image", "horloge", "aurore", "radar"])
+        #expect(StyleVoile.effectif("galerie", images: 0) == .drone)
+        #expect(StyleVoile.effectif("galerie", images: 10) == .galerie)
     }
 
     @Test func imagesDUnFichierOuDUnDossier() throws {
@@ -467,5 +469,13 @@ import Testing
         #expect(ImagesVoile.lister(dossier.appendingPathComponent("notes.txt").path).isEmpty)
         #expect(ImagesVoile.lister(dossier.appendingPathComponent("absente.png").path).isEmpty)
         #expect(ImagesVoile.lister("").isEmpty)
+    }
+
+    @Test func laGalerieEstDansLePaquet() {
+        // 8 photos et 2 vidéos, domaine public et CC0 (fonds/CREDITS.md) ; le fichier de crédits n'est pas un fond.
+        let fonds = ImagesVoile.galerie
+        #expect(fonds.count == 10)
+        #expect(fonds.filter(ImagesVoile.estVideo).count == 2)
+        #expect(ImagesVoile.pour(style: "galerie", choix: "/nulle/part") == fonds)
     }
 }

@@ -192,10 +192,11 @@ allégée (sans ombres ni reflet, 20 images/s au lieu de 30). Pour le regarder d
 développement : servez `src/Hoverguard/Web/` en HTTP local et ouvrez `drone.html` (démonstration des trois modes).
 
 ## Styles du voile
-Réglages › Garde › Voile : drone (la page three.js ci-dessus), votre image, horloge géante, aurore ou radar. Les quatre
-derniers sont dessinés par `src/Hoverguard/Web/styles.html` (toile 2D, 30 images/s sur l'écran principal, 15 ailleurs),
-comme sur Mac (`macos/Sources/StylesVoile.swift`). « Votre image » prend une image ou un dossier (JPEG, PNG, WebP,
-GIF, BMP ; 500 au plus, une toutes les 30 s) : la page demande `image-voile/<n>` et Hoverguard ne renvoie que le
+Réglages › Garde › Voile : drone (la page three.js ci-dessus), galerie Hoverguard, vos photos et vidéos, horloge
+géante, aurore ou radar. Les autres que le drone sont dessinés par `src/Hoverguard/Web/styles.html` (toile 2D, 30 images/s sur l'écran principal, 15 ailleurs),
+comme sur Mac (`macos/Sources/StylesVoile.swift`). La galerie lit les fonds du dossier `fonds/` du dépôt, embarqués dans
+l'exe (domaine public et CC0, `fonds/CREDITS.md`) et servis sous `fonds/<n>`. « Vos photos et vidéos » prend un
+fichier ou un dossier (JPEG, PNG, WebP, GIF, BMP, MP4, M4V, WebM ; 500 au plus, un toutes les 30 s) : la page demande `image-voile/<n>` et Hoverguard ne renvoie que le
 fichier n° n de la liste dressée à la pose de la garde, jamais un chemin choisi par la page. Sans image lisible, le
 drone reprend la garde.
 

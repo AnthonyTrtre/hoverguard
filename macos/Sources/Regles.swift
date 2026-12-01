@@ -102,12 +102,13 @@ enum ReglesVol {
 
 /// Ce que montre le voile derrière les textes. Même clé (`styleVoile`) et mêmes valeurs que la version Windows.
 enum StyleVoile: String, CaseIterable, Identifiable, Sendable {
-    case drone, image, horloge, aurore, radar
+    case drone, galerie, image, horloge, aurore, radar
 
     var id: Self { self }
     var titre: String {
         switch self {
         case .drone: "Drone"
+        case .galerie: "Galerie Hoverguard"
         case .image: "Vos photos et vidéos"
         case .horloge: "Horloge géante"
         case .aurore: "Aurore"
@@ -115,10 +116,10 @@ enum StyleVoile: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// « Votre image » sans aucune image lisible : le drone reprend la garde.
+    /// Galerie ou photos et vidéos sans aucun fichier lisible : le drone reprend la garde.
     static func effectif(_ texte: String?, images: Int) -> StyleVoile {
         let style = texte.flatMap(StyleVoile.init(rawValue:)) ?? .drone
-        return style == .image && images == 0 ? .drone : style
+        return (style == .image || style == .galerie) && images == 0 ? .drone : style
     }
 }
 
@@ -131,6 +132,14 @@ enum ImagesVoile {
     static let maximum = 500
     /// Durée de chaque image d'un dossier, en secondes.
     static let duree: TimeInterval = 30
+
+    /// Fonds fournis avec l'app (dossier `fonds` du paquet, domaine public et CC0).
+    static var galerie: [URL] { lister(Bundle.main.url(forResource: "fonds", withExtension: nil)?.path) }
+
+    /// Fichiers montrés pour un style : ceux de la galerie, ou ceux choisis par l'utilisateur.
+    static func pour(style: String?, choix: String?) -> [URL] {
+        style == StyleVoile.galerie.rawValue ? galerie : lister(choix)
+    }
 
     static func estImage(_ url: URL) -> Bool { extensions.contains(url.pathExtension.lowercased()) }
     static func estVideo(_ url: URL) -> Bool { videos.contains(url.pathExtension.lowercased()) }

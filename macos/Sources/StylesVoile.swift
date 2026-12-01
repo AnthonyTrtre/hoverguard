@@ -19,6 +19,9 @@ struct FondVoile: View {
             VueDrone(enVol: enVol, approche: approche, principal: principal, intensiteLasers: intensiteLasers)
         case .image:
             VueImagesVoile(images: images)
+        case .galerie:
+            // Un autre fond à chaque garde.
+            VueImagesVoile(images: images, depart: Int.random(in: 0..<max(1, images.count)))
         case .horloge:
             VueHorloge()
         case .aurore:
@@ -35,7 +38,12 @@ struct FondVoile: View {
 /// vidéos en boucle et sans le son.
 private struct VueImagesVoile: View {
     let images: [URL]
-    @State private var index = 0
+    @State private var index: Int
+
+    init(images: [URL], depart: Int = 0) {
+        self.images = images
+        _index = State(initialValue: depart)
+    }
     @State private var media: Media?
 
     private enum Media { case photo(CGImage), video(URL) }

@@ -43,6 +43,8 @@
   <!-- Le drone 3D : page, script et three.js embarqués dans l'exe, servis à WebView2 sans réseau. -->
   <ItemGroup>
     <EmbeddedResource Include="Web\**\*.html;Web\**\*.js" LogicalName="Web/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Fonds de la galerie (domaine public et CC0, voir fonds/CREDITS.md), communs au Mac et à Windows. -->
+    <EmbeddedResource Include="..\..\..\fonds\*.jpg;..\..\..\fonds\*.mp4" LogicalName="Fonds/%(Filename)%(Extension)" />
     <None Include="Web\three\LICENSE" />
   </ItemGroup>
 

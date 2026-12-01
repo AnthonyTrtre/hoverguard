@@ -8,6 +8,8 @@ const principal = parametres.get('principal') !== '0';
 // « p » = photo, « v » = vidéo, dans l'ordre des fichiers servis par Hoverguard (image-voile/<n>).
 const types = (parametres.get('types') ?? '').replace(/[^pv]/g, '').slice(0, 500);
 const nbImages = types.length;
+// Fonds de la galerie embarqués (fonds/<n>, un autre départ à chaque garde) ou fichiers de l'utilisateur.
+const galerie = parametres.get('source') === 'fonds';
 const duree = Math.min(600, Math.max(5, parseInt(parametres.get('duree') ?? '30', 10) || 30));
 const IPS_MAX = principal ? 30 : 15;
 const $ = (id) => document.getElementById(id);
@@ -22,7 +24,7 @@ function demarrerImages() {
   montrer('photoA', 'photoB', 'assombri');
   document.documentElement.style.setProperty('--duree', `${duree + 2}s`);
   const calques = [$('photoA'), $('photoB')];
-  let devant = 0, index = 0, echecs = 0;
+  let devant = 0, index = galerie ? Math.floor(Math.random() * Math.max(1, nbImages)) : 0, echecs = 0;
   function afficher(remplir) {
     echecs = 0;
     const nouveau = calques[1 - devant], ancien = calques[devant];
@@ -40,7 +42,7 @@ function demarrerImages() {
   const rater = () => { if (++echecs < nbImages) suivante(); };
   function suivante() {
     if (nbImages === 0) return;
-    const n = index % nbImages, url = `image-voile/${n}`;
+    const n = index % nbImages, url = `${galerie ? 'fonds' : 'image-voile'}/${n}`;
     index = (index + 1) % nbImages;
     if (types[n] === 'v') {
       const video = Object.assign(document.createElement('video'), { muted: true, loop: true, autoplay: true, playsInline: true });

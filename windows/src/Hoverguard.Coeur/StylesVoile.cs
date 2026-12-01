@@ -3,12 +3,13 @@ namespace Hoverguard.Coeur;
 /// <summary>Ce que montre le voile derrière les textes. Mêmes valeurs (clé <c>styleVoile</c>) que la version macOS.</summary>
 public static class StylesVoile
 {
-    public const string Drone = "drone", Image = "image", Horloge = "horloge", Aurore = "aurore", Radar = "radar";
+    public const string Drone = "drone", Galerie = "galerie", Image = "image", Horloge = "horloge", Aurore = "aurore", Radar = "radar";
 
-    public static readonly IReadOnlyList<string> Tous = [Drone, Image, Horloge, Aurore, Radar];
+    public static readonly IReadOnlyList<string> Tous = [Drone, Galerie, Image, Horloge, Aurore, Radar];
 
     public static string Titre(string style) => style switch
     {
+        Galerie => "Galerie Hoverguard",
         Image => "Vos photos et vidéos",
         Horloge => "Horloge géante",
         Aurore => "Aurore",
@@ -16,11 +17,11 @@ public static class StylesVoile
         _ => "Drone",
     };
 
-    /// <summary>Style inconnu, ou « Votre image » sans aucune image lisible : le drone reprend la garde.</summary>
+    /// <summary>Style inconnu, ou galerie / photos et vidéos sans aucun fichier lisible : le drone reprend la garde.</summary>
     public static string Effectif(string? style, int images)
     {
         var s = style is not null && Tous.Contains(style) ? style : Drone;
-        return s == Image && images == 0 ? Drone : s;
+        return (s == Image || s == Galerie) && images == 0 ? Drone : s;
     }
 }
 

@@ -47,7 +47,7 @@ final class Voile {
     func poser() {
         retirer()
         let reglages = UserDefaults.standard
-        etat.images = ImagesVoile.lister(reglages.string(forKey: "imageVoile"))
+        etat.images = ImagesVoile.pour(style: reglages.string(forKey: "styleVoile"), choix: reglages.string(forKey: "imageVoile"))
         etat.style = StyleVoile.effectif(reglages.string(forKey: "styleVoile"), images: etat.images.count)
         for ecran in NSScreen.screens {
             let f = NSWindow(contentRect: ecran.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: ecran)

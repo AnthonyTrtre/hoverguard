@@ -11,7 +11,9 @@ public class StylesVoileTests
         Assert.Equal("image", StylesVoile.Effectif("image", 1));
         Assert.Equal("radar", StylesVoile.Effectif("radar", 0));
         // Mêmes valeurs que la version macOS (clé partagée « styleVoile »).
-        Assert.Equal(new[] { "drone", "image", "horloge", "aurore", "radar" }, StylesVoile.Tous);
+        Assert.Equal(new[] { "drone", "galerie", "image", "horloge", "aurore", "radar" }, StylesVoile.Tous);
+        Assert.Equal("drone", StylesVoile.Effectif("galerie", 0));
+        Assert.Equal("galerie", StylesVoile.Effectif("galerie", 10));
     }
 
     [Fact]
