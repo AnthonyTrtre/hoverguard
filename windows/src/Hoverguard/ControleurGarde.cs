@@ -179,7 +179,6 @@ internal sealed class ControleurGarde
             premierPlan.Start();
             Rafraichir();
             Journal.Info("Garde posée");
-            if (!Voile.Apercu) Pro.DemarrerEssaiSiPremiereGarde();
             if (Voile.Apercu) _ = Task.Delay(12_000).ContinueWith(_ => interface_.BeginInvoke(Deverrouiller));  // l'aperçu ne dure pas
             SurChangement();
         }
@@ -425,9 +424,6 @@ internal sealed class ControleurGarde
                 // Une app ou une page peut ouvrir l'URL en boucle pour gêner : une fois par minute au plus.
                 if (!limiteurUrl.Autoriser(DateTime.UtcNow)) { Journal.Info("hoverguard://verrouiller ignoré (moins d'une minute)"); break; }
                 _ = Verrouiller();
-                break;
-            case Ordre.ActiverLicence(var cle):
-                Pro.ActiverDepuisLien(cle, afficher: Etat == EtatGarde.Libre);
                 break;
         }
     }

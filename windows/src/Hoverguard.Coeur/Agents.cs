@@ -98,9 +98,6 @@ public abstract record Ordre
 {
     public sealed record Agent(string Nom, EtatAgent Etat) : Ordre;
     public sealed record Verrouiller : Ordre;
-    /// <summary><c>hoverguard://licence?cle=HG1-…</c> : lien envoyé avec une licence (achat ou cadeau). Sans danger :
-    /// une licence ne s'active que si sa signature Utahpik est valide.</summary>
-    public sealed record ActiverLicence(string Cle) : Ordre;
 
     /// <summary><c>hoverguard://agent?nom=claude&amp;etat=travail</c>, <c>hoverguard://verrouiller</c>.
     /// Volontairement AUCUN ordre pour LEVER la garde : n'importe quelle page web ou app peut ouvrir une URL.</summary>
@@ -119,10 +116,6 @@ public abstract record Ordre
                 return new Agent(Regles.NomAgentPropre(parametres.GetValueOrDefault("nom")), etat);
             case "verrouiller":
                 return new Verrouiller();
-            case "licence":
-                var cle = parametres.GetValueOrDefault("cle");
-                return cle is not null && cle.StartsWith(Licence.Prefixe, StringComparison.Ordinal) && cle.Length < 2000
-                    ? new ActiverLicence(cle) : null;
             default:
                 return null;
         }

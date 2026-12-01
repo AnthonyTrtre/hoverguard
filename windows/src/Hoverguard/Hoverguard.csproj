@@ -30,16 +30,6 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
-  <!-- Édition de lancement (Pro offert à vie au premier lancement) : `dotnet publish … -p:EditionLancement=true`. -->
-  <PropertyGroup Condition="'$(EditionLancement)' == 'true'">
-    <DefineConstants>$(DefineConstants);EDITION_LANCEMENT</DefineConstants>
-  </PropertyGroup>
-
-  <!-- Date de compilation : les licences couvrent les versions compilées jusqu'à leur date de fin. -->
-  <ItemGroup>
-    <AssemblyMetadata Include="DateDeVersion" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
-  </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
     <!-- Installateur et mises à jour depuis les Releases GitHub (MIT) : https://github.com/velopack/velopack -->

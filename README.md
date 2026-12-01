@@ -20,7 +20,7 @@ et **vos agents continuent de travailler**. Ils voient l'écran, cliquent, tapen
 rien n'était. Un drone monte la garde, ses lasers balaient la pièce, et le compteur montre combien d'agents (et de
 sous-agents) sont au travail.
 
-**🎁 Les 1 000 premiers reçoivent Hoverguard Pro à vie : ce sont les Fondateurs.**
+**Gratuit, entièrement : aucune version payante, aucune licence.**
 
 ## Ce qui le distingue
 - **Les agents gardent la main.** Le voile est exclu des captures d'écran et laisse passer les clics et les frappes

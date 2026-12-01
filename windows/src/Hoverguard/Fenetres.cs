@@ -56,7 +56,6 @@ internal sealed class FenetreReglages : Window
         onglets.Items.Add(new TabItem { Header = "Agents", Content = OngletAgents() });
         onglets.Items.Add(new TabItem { Header = "Alertes", Content = OngletAlertes() });
         onglets.Items.Add(new TabItem { Header = "Éveil", Content = OngletEveil() });
-        onglets.Items.Add(new TabItem { Header = "Pro", Content = new PagePro() });
         onglets.Items.Add(new TabItem { Header = "À propos", Content = APropos() });
     }
 
