@@ -5,10 +5,6 @@
     <RootNamespace>Hoverguard.Coeur</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Vérification Ed25519 des licences Pro (code entièrement managé, licence MIT). Version épinglée. -->
-    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
-  </ItemGroup>
-  <ItemGroup>
     <InternalsVisibleTo Include="Hoverguard.Tests" />
   </ItemGroup>
 </Project>

@@ -23,6 +23,8 @@ internal sealed class EtatVoile
     public string? Batterie;
     public int AgentsActifs;
     public bool EnVol = true;
+    /// <summary>Style du voile pour cette garde (<see cref="StylesVoile"/>), fixé à la pose.</summary>
+    public string Style = StylesVoile.Drone;
     /// <summary>Quelqu'un a touché le clavier : le drone fonce vers lui et l'identification s'affiche.</summary>
     public bool Approche;
 
@@ -155,7 +157,7 @@ internal sealed class FenetreVoile : Window
         Natif.SetWindowPos(Hwnd, Natif.HWND_TOPMOST, b.Left, b.Top, b.Width, b.Height, Natif.SWP_NOACTIVATE | Natif.SWP_SHOWWINDOW);
     }
 
-    public async Task DemarrerDrone(CoreWebView2Environment? environnement, string etatJson)
+    public async Task DemarrerDrone(CoreWebView2Environment? environnement, string etatJson, string style = Coeur.StylesVoile.Drone, string types = "")
     {
         Secours(etatJson);
         if (environnement is null) return;
@@ -208,7 +210,12 @@ internal sealed class FenetreVoile : Window
                 }
                 catch (JsonException) { }
             };
-            c.Navigate($"{Ressources.Origine}drone.html?principal={(Principal ? 1 : 0)}");
+            // Drone : la scène three.js ; les autres styles partagent une page plus légère (styles.html).
+            // La galerie est le style « photos et vidéos » lu dans les fonds embarqués (fonds/<n>).
+            bool galerie = style == Coeur.StylesVoile.Galerie;
+            c.Navigate(style == Coeur.StylesVoile.Drone
+                ? $"{Ressources.Origine}drone.html?principal={(Principal ? 1 : 0)}"
+                : $"{Ressources.Origine}styles.html?style={(galerie ? Coeur.StylesVoile.Image : style)}&source={(galerie ? "fonds" : "perso")}&types={types}&duree={ImagesVoile.Duree}&principal={(Principal ? 1 : 0)}");
             Placer();  // revérifie les styles après la création de la vue WebView2
             Noter("après navigation");
             Actualiser(etatJson);
@@ -268,11 +275,41 @@ internal static class Ressources
 
     public static bool Existe(string chemin) => Noms.ContainsKey(chemin);
 
+    /// <summary>Fonds de la galerie embarqués dans l'exe (<c>Fonds/…</c>), servis sous <c>fonds/&lt;n&gt;</c>.</summary>
+    public static readonly IReadOnlyList<string> Fonds = Assemblage.GetManifestResourceNames()
+        .Where(n => n.StartsWith("Fonds/", StringComparison.Ordinal)).OrderBy(n => n, StringComparer.Ordinal).ToList();
+
+    /// <summary>Photos et vidéos du style « Vos photos et vidéos » pour la garde en cours. La page les demande par leur numéro
+    /// (<c>image-voile/3</c>) : seul un fichier de cette liste peut sortir, jamais un chemin choisi par la page.</summary>
+    public static IReadOnlyList<string> ImagesVoile = [];
+
     public static CoreWebView2WebResourceResponse Repondre(CoreWebView2Environment env, string uri)
     {
         if (uri.StartsWith(Origine, StringComparison.Ordinal))
         {
             var chemin = uri[Origine.Length..].Split('?', '#')[0];
+            if (chemin.StartsWith("fonds/", StringComparison.Ordinal)
+                && int.TryParse(chemin["fonds/".Length..], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int f)
+                && f < Fonds.Count && Assemblage.GetManifestResourceStream(Fonds[f]) is Stream fond)
+                return env.CreateWebResourceResponse(fond, 200, "OK",
+                    $"Content-Type: {Coeur.ImagesVoile.TypeMime(Fonds[f])}\r\nCache-Control: no-store");
+            if (chemin.StartsWith("image-voile/", StringComparison.Ordinal)
+                && int.TryParse(chemin["image-voile/".Length..], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int n)
+                && n < ImagesVoile.Count)
+            {
+                try
+                {
+                    var fichier = ImagesVoile[n];
+                    return env.CreateWebResourceResponse(File.OpenRead(fichier), 200, "OK",
+                        $"Content-Type: {Coeur.ImagesVoile.TypeMime(fichier)}\r\nCache-Control: no-store");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    return env.CreateWebResourceResponse(null, 404, "Introuvable", "");
+                }
+            }
             if (Noms.TryGetValue(chemin, out var nom) && Assemblage.GetManifestResourceStream(nom) is Stream flux)
             {
                 var type = Path.GetExtension(chemin) switch
@@ -298,6 +335,8 @@ internal sealed class Voile
     private bool environnementEssaye;
     private readonly System.Windows.Threading.DispatcherTimer minuteurVol = new();
     public readonly EtatVoile Etat = new();
+    /// <summary>Réglages de l'utilisateur (style et image du voile), relus à chaque pose ; absents = le drone.</summary>
+    public Reglages? Reglages;
 
     public Voile()
     {
@@ -329,6 +368,11 @@ internal sealed class Voile
     public async Task<bool> Poser(bool? apercu = null, Action? fenetresPosees = null)
     {
         Retirer();
+        bool galerie = Reglages?.StyleVoile == StylesVoile.Galerie;
+        var images = galerie ? Ressources.Fonds : Coeur.ImagesVoile.Lister(Reglages?.ImageVoile);
+        Etat.Style = StylesVoile.Effectif(Reglages?.StyleVoile, images.Count);
+        Ressources.ImagesVoile = Etat.Style == StylesVoile.Image ? images : Array.Empty<string>();
+        var types = Coeur.ImagesVoile.Types(Etat.Style == StylesVoile.Galerie ? Ressources.Fonds : Ressources.ImagesVoile);
         var devant = Natif.GetForegroundWindow();
         var principal = Forms.Screen.PrimaryScreen;
         foreach (var ecran in Forms.Screen.AllScreens)
@@ -350,7 +394,7 @@ internal sealed class Voile
         fenetresPosees?.Invoke();
         var env = await Environnement();
         foreach (var f in fenetres.ToList())
-            await f.DemarrerDrone(env, Etat.EnJson(f.Principal));
+            await f.DemarrerDrone(env, Etat.EnJson(f.Principal), Etat.Style, types);
         RendreLaMain(devant);  // par prudence : WebView2 ne doit pas garder le clavier
         return true;
     }

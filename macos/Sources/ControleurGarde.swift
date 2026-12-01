@@ -183,7 +183,6 @@ final class ControleurGarde {
         if photoIntrus { Task { _ = await Camera.demanderAutorisation() } }  // l'utilisateur est là : bon moment pour demander
         gardeEnCours = !Voile.apercu
         if gardeEnCours { Gardien.lancer() }
-        if !Voile.apercu { Pro.demarrerEssaiSiPremiereGarde() }
         Journal.app.info("Garde posée")
         if Voile.apercu {  // l'aperçu ne bloque rien : il se lève tout seul
             DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in self?.deverrouiller() }
@@ -447,21 +446,6 @@ final class ControleurGarde {
             if e == .fini, avant > 0, totalActifs == 0 { alerter(.agentsFinis, journal.map { "\($0.agentsTermines.count) terminé(s) pendant ton absence." } ?? "") }
             rafraichirVoile()
             surChangement()
-        case .licence(let cle):
-            // Sous la garde, pas de fenêtre : une alerte modale ne pourrait pas être fermée et n'importe quelle app
-            // ou page peut ouvrir ce lien. La licence s'active en silence.
-            let activee = Pro.activer(cle)
-            guard etat == .libre else { return }
-            let alerte = NSAlert()
-            if activee, let l = Pro.licence {
-                alerte.messageText = "Hoverguard Pro est activé 🎉"
-                alerte.informativeText = "Licence de \(l.email). Merci !"
-            } else {
-                alerte.messageText = "Licence non reconnue"
-                alerte.informativeText = "Le lien semble incomplet. Vous pouvez aussi coller la licence dans Réglages › Pro."
-            }
-            NSApp.activate()
-            alerte.runModal()
         case .verrouiller:
             // Une app ou une page peut ouvrir l'URL en boucle pour gêner : une fois par minute au plus (audit M5).
             guard Date.now.timeIntervalSince(dernierVerrouillageParURL) > 60 else { return }

@@ -56,7 +56,6 @@ internal sealed class FenetreReglages : Window
         onglets.Items.Add(new TabItem { Header = "Agents", Content = OngletAgents() });
         onglets.Items.Add(new TabItem { Header = "Alertes", Content = OngletAlertes() });
         onglets.Items.Add(new TabItem { Header = "Éveil", Content = OngletEveil() });
-        onglets.Items.Add(new TabItem { Header = "Pro", Content = new PagePro() });
         onglets.Items.Add(new TabItem { Header = "À propos", Content = APropos() });
     }
 
@@ -132,6 +131,44 @@ internal sealed class FenetreReglages : Window
         p.Children.Add(Case("Même si aucun agent ne travaille", reglages.GardeAutoSansAgent, v => { reglages.GardeAutoSansAgent = v; enregistrer(); }));
         p.Children.Add(Note("Activée, la garde se pose comme un économiseur d'écran dès que vous laissez le PC. Seuls le vrai clavier et la vraie souris comptent : l'activité des agents ne retarde pas la garde."));
         p.Children.Add(Titre("Voile"));
+        p.Children.Add(new TextBlock { Text = "Style :", Margin = new Thickness(0, 0, 0, 4) });
+        var blocImage = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var infoImage = Note("");
+        void MajImage()
+        {
+            blocImage.Visibility = reglages.StyleVoile == StylesVoile.Image ? Visibility.Visible : Visibility.Collapsed;
+            int n = ImagesVoile.Lister(reglages.ImageVoile).Count;
+            infoImage.Text = n switch
+            {
+                0 => "Choisissez une photo, une vidéo (MP4, WebM) ou un dossier : tout défile, un élément toutes les 30 secondes. Les vidéos tournent en boucle, sans le son. Sans fichier lisible, le drone garde le voile.",
+                1 => $"{Path.GetFileName(reglages.ImageVoile)} : à l'écran pendant toute la garde.",
+                _ => $"{Path.GetFileName(reglages.ImageVoile.TrimEnd('\\', '/'))} : {n} éléments, un toutes les 30 secondes.",
+            };
+        }
+        void ChoisirImage(string chemin) { reglages.ImageVoile = chemin; enregistrer(); MajImage(); }
+        p.Children.Add(Choix(StylesVoile.Tous, reglages.StyleVoile, StylesVoile.Titre,
+            s => { reglages.StyleVoile = s; enregistrer(); MajImage(); }));
+        var boutonsImage = new StackPanel { Orientation = Orientation.Horizontal };
+        boutonsImage.Children.Add(Bouton("Choisir une photo ou une vidéo…", () =>
+        {
+            var d = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Photo ou vidéo du voile",
+                Filter = "Photos et vidéos|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.bmp;*.mp4;*.m4v;*.webm",
+            };
+            if (d.ShowDialog(this) == true) ChoisirImage(d.FileName);
+        }));
+        boutonsImage.Children.Add(Bouton("Choisir un dossier…", () =>
+        {
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier de photos et vidéos du voile" };
+            if (d.ShowDialog(this) == true) ChoisirImage(d.FolderName);
+        }));
+        blocImage.Children.Add(boutonsImage);
+        blocImage.Children.Add(infoImage);
+        p.Children.Add(blocImage);
+        MajImage();
+        p.Children.Add(Note("Drone, vos photos et vidéos (un fichier ou un dossier), horloge géante, aurore ou radar. Le style change à la prochaine garde ; les agents ne voient jamais le voile."));
+        p.Children.Add(new TextBlock { Text = "Phrase affichée :", Margin = new Thickness(0, 10, 0, 4) });
         var phrase = new TextBox { Text = reglages.Phrase, MaxLength = 200 };
         phrase.LostFocus += (_, _) => { reglages.Phrase = phrase.Text.Trim(); enregistrer(); garde.PhraseChangee(); };
         p.Children.Add(phrase);

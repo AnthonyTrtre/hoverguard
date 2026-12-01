@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import SocleEnergie
 import Testing
@@ -325,67 +324,6 @@ import Testing
     }
 }
 
-@Suite struct LicenceTests {
-    /// Licence d'essai signée par une clé fabriquée pour le test : aucune licence valable en vrai dans le dépôt.
-    static let cle = Curve25519.Signing.PrivateKey()
-    static let clePublique = cle.publicKey.rawRepresentation.base64EncodedString()
-    static func signer(_ contenu: String) -> String {
-        let donnees = Data(contenu.utf8)
-        return "HG1-\(donnees.base64URL).\(try! cle.signature(for: donnees).base64URL)"
-    }
-    let vraie = LicenceTests.signer("essai@exemple.fr|pro|2026-11-02|2027-11-03")
-    func lire(_ texte: String) -> Licence? { Licence.lire(texte, clePublique: LicenceTests.clePublique) }
-
-    @Test func licenceSigneeAccepteeHorsLigne() throws {
-        let l = try #require(lire(vraie))
-        #expect(l.email == "essai@exemple.fr" && l.offre == .pro)
-        #expect(l.finMisesAJour == Licence.jour("2027-11-03"))
-    }
-
-    @Test func licenceModifieeOuInventeeRefusee() {
-        // Changer une lettre des données casse la signature : impossible de fabriquer une licence sans la clé privée.
-        var morceaux = Array(vraie)
-        morceaux[8] = morceaux[8] == "A" ? "B" : "A"
-        #expect(lire(String(morceaux)) == nil)
-        // La clé du test ne vaut rien pour l'app : seule la clé d'Utahpik ouvre le Pro.
-        #expect(Licence.lire(vraie) == nil)
-        #expect(Licence.lire("HG1-abc.def") == nil)
-        #expect(Licence.lire("n'importe quoi") == nil)
-        let autreCle = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString()
-        #expect(Licence.lire(vraie, clePublique: autreCle) == nil)
-    }
-
-    @Test func licenceDEssaiPublieeAutrefoisRefusee() {
-        // L'ancienne licence d'essai de ce fichier reste dans l'historique du dépôt : son contenu est refusé pour
-        // de bon, même avec une signature valide.
-        #expect(Licence.estRefusee(Data("essai@exemple.fr|pro|2026-11-03|2027-11-03".utf8)))
-        #expect(!Licence.estRefusee(Data("client@exemple.fr|pro|2026-11-03|2027-11-03".utf8)))
-        #expect(lire(LicenceTests.signer("essai@exemple.fr|pro|2026-11-03|2027-11-03")) == nil)
-    }
-
-    @Test func essaiDe14JoursPuisGratuit() {
-        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-        let version = t0
-        #expect(EtatPro.calculer(licence: nil, debutEssai: nil, dateDeVersion: version) == .gratuit)
-        #expect(EtatPro.calculer(licence: nil, debutEssai: t0, dateDeVersion: version, maintenant: t0) == .essai(joursRestants: 14))
-        #expect(EtatPro.calculer(licence: nil, debutEssai: t0, dateDeVersion: version, maintenant: t0.addingTimeInterval(15 * 86_400)) == .gratuit)
-    }
-
-    @Test func lienDActivation() throws {
-        let url = try #require(URL(string: "hoverguard://licence?cle=\(vraie)"))
-        #expect(Ordre(url: url) == .licence(vraie))
-        #expect(Ordre(url: URL(string: "hoverguard://licence?cle=autre")!) == nil)
-    }
-
-    @Test func misesAJourCouvertesUnAnSaufFondateur() throws {
-        let l = try #require(lire(vraie))
-        #expect(l.couvre(dateDeVersion: Licence.jour("2027-06-01")!))
-        #expect(!l.couvre(dateDeVersion: Licence.jour("2028-01-01")!))
-        let fondateur = Licence(email: "a@b.c", offre: .fondateur, achat: .now, finMisesAJour: .distantPast)
-        #expect(fondateur.couvre(dateDeVersion: .distantFuture))
-    }
-}
-
 @Suite struct DetectionTests {
     @Test func reconnaitLesAgentsParLeurExecutable() {
         let claudeApp = "/Users/x/Library/Application Support/Claude/claude-code/2.1.309/abc/claude.app/Contents/MacOS/claude"
@@ -503,5 +441,41 @@ import Testing
         #expect(!ReglesCapot.compteValide("moi ALL=(ALL) ALL"))
         #expect(!ReglesCapot.compteValide("a'b"))
         #expect(ReglesCapot.regleSudo(compte: "moi") == "moi ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 1, /usr/bin/pmset -a disablesleep 0")
+    }
+}
+
+@Suite struct StylesVoileTests {
+    @Test func styleInconnuOuImageAbsenteDonneLeDrone() {
+        #expect(StyleVoile.effectif(nil, images: 0) == .drone)
+        #expect(StyleVoile.effectif("n'importe quoi", images: 3) == .drone)
+        #expect(StyleVoile.effectif("image", images: 0) == .drone)
+        #expect(StyleVoile.effectif("image", images: 1) == .image)
+        #expect(StyleVoile.effectif("radar", images: 0) == .radar)
+        // Mêmes valeurs que la version Windows (clé partagée `styleVoile`).
+        #expect(StyleVoile.allCases.map(\.rawValue) == ["drone", "galerie", "image", "horloge", "aurore", "radar"])
+        #expect(StyleVoile.effectif("galerie", images: 0) == .drone)
+        #expect(StyleVoile.effectif("galerie", images: 10) == .galerie)
+    }
+
+    @Test func imagesDUnFichierOuDUnDossier() throws {
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("voile-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dossier.appendingPathComponent("sous-dossier.jpg"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dossier) }
+        for nom in ["b.JPG", "a10.png", "a2.heic", "c.mov", "notes.txt", ".cachee.png"] {
+            try Data([1]).write(to: dossier.appendingPathComponent(nom))
+        }
+        #expect(ImagesVoile.lister(dossier.path).map(\.lastPathComponent) == ["a2.heic", "a10.png", "b.JPG", "c.mov"])
+        #expect(ImagesVoile.lister(dossier.appendingPathComponent("b.JPG").path).count == 1)
+        #expect(ImagesVoile.lister(dossier.appendingPathComponent("notes.txt").path).isEmpty)
+        #expect(ImagesVoile.lister(dossier.appendingPathComponent("absente.png").path).isEmpty)
+        #expect(ImagesVoile.lister("").isEmpty)
+    }
+
+    @Test func laGalerieEstDansLePaquet() {
+        // 8 photos et 2 vidéos, domaine public et CC0 (fonds/CREDITS.md) ; le fichier de crédits n'est pas un fond.
+        let fonds = ImagesVoile.galerie
+        #expect(fonds.count == 10)
+        #expect(fonds.filter(ImagesVoile.estVideo).count == 2)
+        #expect(ImagesVoile.pour(style: "galerie", choix: "/nulle/part") == fonds)
     }
 }

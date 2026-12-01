@@ -7,6 +7,3 @@ CODE_SIGN_STYLE = Manual
 DEVELOPMENT_TEAM =
 #include? "Signing.local.xcconfig"
 
-// Édition de lancement (Pro offert aux 1 000 premiers) : décommenter pour compiler la première version publiée,
-// recommenter quand le compteur de téléchargements atteint 1 000.
-// SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) EDITION_LANCEMENT

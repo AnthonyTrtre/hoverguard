@@ -23,7 +23,7 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Tests
         run: dotnet test windows/tests/Hoverguard.Tests -c Release
-      - name: "Installateur et mises à jour (édition de lancement : Pro offert aux 1 000 premiers)"
+      - name: "Installateur et mises à jour"
         shell: pwsh
         env:
           ETIQUETTE: ${{ github.ref_name }}
@@ -34,7 +34,7 @@ jobs:
           # Dossier autonome (pas un seul fichier : démarrage rapide), empaqueté par Velopack (MIT) en un installateur
           # sans droits d'administrateur et en paquets de mise à jour lus par les apps installées.
           dotnet publish windows/src/Hoverguard/Hoverguard.csproj -c Release -r win-x64 --self-contained `
-            -p:PublishSingleFile=false -p:Version=$version -p:EditionLancement=true -o application
+            -p:PublishSingleFile=false -p:Version=$version -o application
           dotnet tool install -g vpk --version 1.2.161
           vpk pack --packId Hoverguard --packVersion $version --packDir application --mainExe Hoverguard.exe `
             --packTitle Hoverguard --packAuthors Utahpik --icon windows/ressources/hoverguard.ico --outputDir velopack
@@ -66,7 +66,6 @@ jobs:
 
           **Vérifier un téléchargement** : comparez la somme SHA-256 du fichier avec le `.sha256` publié.
 
-          🎁 Cette version est l'**édition de lancement** : Hoverguard Pro est offert à vie (Fondateurs).
           '@
           $notes | Out-File -Encoding utf8 notes.md
           $fichiers = (Get-ChildItem publication -File).FullName

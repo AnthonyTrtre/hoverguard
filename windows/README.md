@@ -39,8 +39,7 @@ dotnet test tests/Hoverguard.Tests
 dotnet publish src/Hoverguard/Hoverguard.csproj -c Release -r win-x64 -o publication
 ```
 L'exe est dans `windows/publication/Hoverguard.exe`. Depuis Linux ou macOS, `dotnet build` compile aussi le projet
-(`EnableWindowsTargeting`), sans pouvoir le lancer. Édition de lancement (Pro offert à vie au premier lancement, voir
-« Hoverguard Pro ») : ajoutez `-p:EditionLancement=true` à `dotnet publish`.
+(`EnableWindowsTargeting`), sans pouvoir le lancer.
 
 ### Ce dont Hoverguard a besoin
 - **Windows 10 version 2004 (build 19041) ou plus récent** : avant, Windows ne sait pas exclure une fenêtre des
@@ -183,26 +182,6 @@ quand le PC passe sur batterie. Le menu « Garder le PC éveillé » fait la mê
 - **Notifications sur le téléphone** : emplacement réservé, désactivé. Il n'y a pas d'iMessage sous Windows, et aucun
   canal local ne respecte encore « aucune connexion réseau ». *(TODO)*
 
-## Hoverguard Pro
-Même format de licence et même clé publique que sur Mac (`macos/Sources/Licence.swift`) : une licence achetée marche
-sur les deux. Code : `src/Hoverguard.Coeur/Licence.cs` (vérification, état) et `src/Hoverguard/Pro.cs` (onglet, lien).
-- **Licence** `HG1-<base64url(e-mail|offre|achat|fin)>.<base64url(signature Ed25519)>`, offres `fondateur`, `pro`,
-  `equipe`, vérifiée **hors ligne** avec la clé publique d'Utahpik (`/KrNPU4ssMVCT7SCIFmjtM0oPeOuNFAxJK7AmBipmik=`).
-  Aucune activation en ligne : la clé privée n'est jamais dans l'app, une licence ne peut donc pas être fabriquée.
-- **Mises à jour** : une licence couvre les versions compilées jusqu'à sa date de fin (la date de compilation est
-  inscrite dans l'exe, `DateDeVersion`) ; la licence Fondateur couvre tout.
-- **Essai** de 14 jours, démarré à la première vraie garde (pas à l'installation).
-- **Édition de lancement** (`-p:EditionLancement=true`, constante `EDITION_LANCEMENT`) : Pro offert à vie au premier
-  lancement, gardé par les versions suivantes.
-- **Lien** `hoverguard://licence?cle=HG1-…` (moins de 2 000 caractères) : active la licence si sa signature est valide,
-  sinon affiche une erreur. Pendant la garde, rien ne s'affiche (la fenêtre serait sous le voile) : la licence valide
-  est activée en silence.
-- **Onglet « Pro »** des réglages : statut, fonctions Pro à venir, champ pour coller une licence. Les liens d'achat et
-  de soutien restent cachés tant qu'ils sont vides (`Pro.UrlAchat`, `Pro.UrlSoutien`).
-- **Bibliothèque** : Ed25519 n'existe pas dans .NET 8. Hoverguard utilise
-  [BouncyCastle.Cryptography](https://www.nuget.org/packages/BouncyCastle.Cryptography) **2.6.2** (licence MIT, code
-  entièrement managé, sans bibliothèque native), version épinglée dans `Hoverguard.Coeur.csproj`.
-
 ## Le drone
 Une page three.js (r160, licence MIT, `src/Hoverguard/Web/three/`) embarquée dans l'exe et servie à WebView2 par
 Hoverguard lui-même : aucune requête réseau, aucun CDN (toute autre adresse reçoit un refus, et la page a une politique
@@ -212,11 +191,19 @@ sol réfléchissant qui se fond dans le noir, dix lasers qui balaient tout l'éc
 allégée (sans ombres ni reflet, 20 images/s au lieu de 30). Pour le regarder dans un navigateur pendant le
 développement : servez `src/Hoverguard/Web/` en HTTP local et ouvrez `drone.html` (démonstration des trois modes).
 
+## Styles du voile
+Réglages › Garde › Voile : drone (la page three.js ci-dessus), galerie Hoverguard, vos photos et vidéos, horloge
+géante, aurore ou radar. Les autres que le drone sont dessinés par `src/Hoverguard/Web/styles.html` (toile 2D, 30 images/s sur l'écran principal, 15 ailleurs),
+comme sur Mac (`macos/Sources/StylesVoile.swift`). La galerie lit les fonds du dossier `fonds/` du dépôt, embarqués dans
+l'exe (domaine public et CC0, `fonds/CREDITS.md`) et servis sous `fonds/<n>`. « Vos photos et vidéos » prend un
+fichier ou un dossier (JPEG, PNG, WebP, GIF, BMP, MP4, M4V, WebM ; 500 au plus, un toutes les 30 s) : la page demande `image-voile/<n>` et Hoverguard ne renvoie que le
+fichier n° n de la liste dressée à la pose de la garde, jamais un chemin choisi par la page. Sans image lisible, le
+drone reprend la garde.
+
 ## Données locales
 | Quoi | Où |
 |---|---|
-| Réglages | `%APPDATA%\Utahpik\Hoverguard\reglages.json` |
-| Licence, début de l'essai, cadeau de lancement | `%APPDATA%\Utahpik\Hoverguard\pro.json` |
+| Réglages (dont `styleVoile` et `imageVoile`) | `%APPDATA%\Utahpik\Hoverguard\reglages.json` |
 | Journal (1 Mo au plus, sans mot de passe) | `%LOCALAPPDATA%\Utahpik\Hoverguard\journal.txt` |
 | Dernier rapport de plantage | `%LOCALAPPDATA%\Utahpik\Hoverguard\plantage.txt` |
 | Photos d'intrus | `%LOCALAPPDATA%\Utahpik\Hoverguard\intrus\` |

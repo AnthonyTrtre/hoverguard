@@ -1,6 +1,7 @@
 import AppKit
 import SocleBarreDeMenus
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Fenêtre de réglages (⌘,) : tout ce que le menu de la barre propose, rangé par onglets, et l'écran « À propos ».
 /// Les valeurs vivent dans UserDefaults, sous les mêmes clés que les contrôleurs.
@@ -29,7 +30,7 @@ final class FenetreReglages {
     }
 
     enum Onglet: Hashable, CaseIterable, Identifiable {
-        case general, agents, alertes, eveil, pro, aPropos
+        case general, agents, alertes, eveil, aPropos
         var id: Self { self }
         var titre: String {
             switch self {
@@ -37,7 +38,6 @@ final class FenetreReglages {
             case .agents: "Agents"
             case .alertes: "Alertes"
             case .eveil: "Éveil"
-            case .pro: "Pro"
             case .aPropos: "À propos"
             }
         }
@@ -47,7 +47,6 @@ final class FenetreReglages {
             case .agents: "person.3"
             case .alertes: "bell.badge"
             case .eveil: "bolt"
-            case .pro: "sparkles"
             case .aPropos: "info.circle"
             }
         }
@@ -63,7 +62,7 @@ private struct VueReglages: View {
         _onglet = State(initialValue: onglet)
     }
 
-    // Barre latérale, comme Réglages Système : six rubriques tiennent sans menu de débordement.
+    // Barre latérale, comme Réglages Système : cinq rubriques tiennent sans menu de débordement.
     var body: some View {
         NavigationSplitView {
             List(FenetreReglages.Onglet.allCases, selection: $onglet) { o in
@@ -78,7 +77,6 @@ private struct VueReglages: View {
                 case .agents: Agents(garde: garde)
                 case .alertes: Alertes()
                 case .eveil: Eveil()
-                case .pro: OngletPro()
                 case .aPropos: APropos()
                 }
             }
@@ -95,6 +93,8 @@ private struct General: View {
     @AppStorage("capotFerme") private var capotFerme = false
     @AppStorage("rapportAuRetour") private var rapportAuRetour = false
     @AppStorage("intensiteLasers") private var lasers = 0.35
+    @AppStorage("styleVoile") private var style = StyleVoile.drone.rawValue
+    @AppStorage("imageVoile") private var imageVoile = ""
     var garde: ControleurGarde?
     @State private var connexion = OuvertureALaConnexion.active
 
@@ -130,6 +130,35 @@ private struct General: View {
                 Text("Sinon, il reste disponible dans le menu : « Rapport de la dernière garde… ».")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Voile") {
+                Picker("Style", selection: $style) {
+                    ForEach(StyleVoile.allCases) { Text($0.titre).tag($0.rawValue) }
+                }
+                if style == StyleVoile.image.rawValue {
+                    let images = ImagesVoile.lister(imageVoile)
+                    LabeledContent("Photo, vidéo ou dossier") {
+                        HStack {
+                            Text(imageVoile.isEmpty ? "Aucun" : URL(fileURLWithPath: imageVoile).lastPathComponent)
+                                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            Button("Choisir…") { choisirImage() }
+                        }
+                    }
+                    Text(images.isEmpty ? "Choisissez une photo, une vidéo (MP4, MOV) ou un dossier : tout défile, un élément toutes les 30 secondes. Les vidéos tournent en boucle, sans le son. Sans fichier lisible, le drone garde le voile."
+                                        : images.count == 1 ? "Un seul élément, à l'écran pendant toute la garde." : "\(images.count) éléments, un toutes les 30 secondes.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if style != StyleVoile.drone.rawValue {
+                    // Aperçu en direct (le drone, lui, se voit à la première garde).
+                    let images = ImagesVoile.pour(style: style, choix: imageVoile)
+                    FondVoile(style: StyleVoile.effectif(style, images: images.count), images: images)
+                        .id(style + imageVoile)
+                        .aspectRatio(16 / 10, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 10))
+                }
+                TextField("Phrase affichée", text: $phrase, prompt: Text("Vide = une phrase drôle au hasard"))
+            }
+            if style == StyleVoile.drone.rawValue {
             Section("Lasers du drone") {
                 Picker("Luminosité", selection: $lasers) {
                     Text("Éteints").tag(0.0)
@@ -140,8 +169,6 @@ private struct General: View {
                 .pickerStyle(.segmented)
                 .onChange(of: lasers) { garde?.intensiteLasers = $1 }
             }
-            Section("Voile") {
-                TextField("Phrase affichée", text: $phrase, prompt: Text("Vide = une phrase drôle au hasard"))
             }
             Section("Lever la garde") {
                 Text("Posez le doigt sur Touch ID, ou appuyez sur une touche puis tapez le mot de passe de la session. Échap renvoie le drone surveiller.")
@@ -152,6 +179,18 @@ private struct General: View {
                 .onChange(of: connexion) { if $1 != OuvertureALaConnexion.active { OuvertureALaConnexion.basculer() } }
         }
         .formStyle(.grouped)
+    }
+
+    /// Une image ou un dossier, choisi par l'utilisateur ; seul le chemin est gardé.
+    private func choisirImage() {
+        let panneau = NSOpenPanel()
+        panneau.canChooseFiles = true
+        panneau.canChooseDirectories = true
+        panneau.allowsMultipleSelection = false
+        panneau.allowedContentTypes = [.image, .movie]
+        panneau.prompt = "Choisir"
+        panneau.message = "Une photo, une vidéo, ou un dossier dont les fichiers défileront sur le voile"
+        if panneau.runModal() == .OK, let url = panneau.url { imageVoile = url.path }
     }
 }
 
@@ -237,60 +276,6 @@ private struct Eveil: View {
             Section("Pendant la garde") {
                 Text("Le Mac reste toujours éveillé, et le voile demande d'être branché quand il passe sur batterie.")
                     .foregroundStyle(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
-private struct OngletPro: View {
-    @State private var etat = Pro.etat
-    @State private var saisie = ""
-    @State private var erreur = false
-
-    private let fonctions = [
-        ("chart.bar.xaxis", "Tableau de bord des agents", "temps de travail, sessions, sous-agents, chronologie"),
-        ("eurosign.circle", "Coût des agents", "jetons et euros par agent et par jour, alerte de budget"),
-        ("list.bullet.rectangle", "Journal de l'absence", "ce que les agents ont fait pendant que vous n'étiez pas là"),
-        ("bell.and.waves.left.and.right", "Notifications partout", "ntfy, Pushover, Slack, Discord, Telegram, webhook"),
-        ("video", "Vidéo de l'intrus", "quelques secondes au lieu d'une photo"),
-        ("paintpalette", "Drones, thèmes et sons", "autres modèles, couleurs des lasers, votre logo sur le voile"),
-    ]
-
-    var body: some View {
-        Form {
-            Section {
-                switch etat {
-                case .gratuit:
-                    Text("Hoverguard est gratuit et le restera : toute la protection est dans la version gratuite. Le Pro ajoute de quoi suivre vos agents et personnaliser la garde.")
-                case .essai(let jours):
-                    Label("Essai Pro : encore \(jours) jour\(jours > 1 ? "s" : "")", systemImage: "sparkles").foregroundStyle(.cyan)
-                case .pro(let l):
-                    Label("Hoverguard Pro, licence de \(l.email)", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                case .lancement:
-                    Label("Fondateur : Pro offert à vie, vous faites partie des 1 000 premiers 🎉", systemImage: "gift.fill").foregroundStyle(.green)
-                }
-            }
-            Section("Ce que le Pro ajoutera") {
-                ForEach(fonctions, id: \.1) { icone, titre, detail in
-                    Label { VStack(alignment: .leading) { Text(titre); Text(detail).font(.caption).foregroundStyle(.secondary) } }
-                        icon: { Image(systemName: icone) }
-                }
-                Text("En préparation : les fonctions arrivent avec les prochaines versions.").font(.caption).foregroundStyle(.secondary)
-            }
-            Section("Licence") {
-                HStack {
-                    TextField("Collez votre licence (HG1-…)", text: $saisie)
-                    Button("Activer") {
-                        erreur = !Pro.activer(saisie)
-                        if !erreur { saisie = ""; etat = Pro.etat }
-                    }
-                    .disabled(saisie.isEmpty)
-                }
-                if erreur { Text("Licence non reconnue. Vérifiez qu'elle est complète.").foregroundStyle(.red) }
-                if let achat = Pro.urlAchat { Link("Acheter Hoverguard Pro", destination: achat) }
-                if let soutien = Pro.urlSoutien { Link("Soutenir Utahpik", destination: soutien) }
-                Text("La licence est vérifiée sur ce Mac, sans connexion internet.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

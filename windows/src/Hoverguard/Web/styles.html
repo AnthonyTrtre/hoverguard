@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hoverguard</title>
+<!-- Styles du voile autres que le drone (votre image, horloge géante, aurore, radar). Tout est embarqué dans
+     Hoverguard.exe et servi localement ; les images de l'utilisateur arrivent par image-voile/<n> (voir Voile.cs). -->
+<style>
+  :root { --cyan: #14ccff; --orange: #ff9a2e; --teinte: var(--cyan); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: none;
+    font-family: "Segoe UI Variable Display", "Segoe UI", "Segoe UI Emoji", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; }
+  body.approche { --teinte: var(--orange); }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .cache-style { display: none !important; }
+
+  /* Vos photos et vidéos : deux calques en fondu enchaîné, zoom très lent. */
+  .photo { position: fixed; inset: 0; background: #000 center / cover no-repeat; opacity: 0;
+    transition: opacity 1.6s ease-in-out; will-change: transform, opacity; }
+  .photo.visible { opacity: 1; }
+  .photo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .photo.zoom { transform: scale(1.1); transition: opacity 1.6s ease-in-out, transform var(--duree, 32s) linear; }
+  #assombri { position: fixed; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,.1), rgba(0,0,0,.25) 50%, rgba(0,0,0,.8)); }
+
+  /* Horloge géante. */
+  #horloge { position: fixed; left: 0; right: 0; top: 38%; transform: translateY(-50%); text-align: center; color: #fff; }
+  #grandeHeure { font-size: 24vh; font-weight: 200; line-height: 1; color: rgba(255,255,255,.92);
+    font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  #date { margin-top: 1vh; font-size: max(13px, 3.2vh); color: rgba(255,255,255,.5); }
+
+  /* Radar : bandeaux de coin. */
+  .bandeau { position: fixed; top: 28px; font: 500 13px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: 2px;
+    color: var(--teinte); opacity: .75; }
+  #zone { left: 28px; } #agents { right: 28px; }
+
+  #textes { position: fixed; left: 0; right: 0; bottom: 76px; display: flex; flex-direction: column;
+    align-items: center; gap: 12px; padding: 0 40px; text-align: center; color: #fff;
+    text-shadow: 0 2px 18px #000, 0 0 4px rgba(0,0,0,.6); transition: opacity .5s ease, transform .5s ease; }
+  #textes.cache { opacity: 0; transform: translateY(14px); }
+  #phrase { font-size: 32px; font-weight: 600; max-width: 1100px; }
+  #compteur { font-size: 22px; font-weight: 500; color: #8a8f96; }
+  #compteur.actif { color: var(--cyan); }
+  #equipe { font-size: 18px; color: rgba(255,255,255,.7); }
+  #batterie { font-size: 18px; font-weight: 600; color: var(--orange); background: rgba(255,154,46,.15);
+    padding: 8px 18px; border-radius: 999px; text-shadow: none; }
+  #batterie:empty { display: none; }
+  #heure { font-size: 54px; font-weight: 200; color: rgba(255,255,255,.8); font-variant-numeric: tabular-nums; }
+  #aide { position: fixed; left: 0; right: 0; bottom: 36px; text-align: center; font-size: 15px;
+    color: rgba(255,255,255,.45); text-shadow: 0 1px 8px #000; }
+  @media (max-height: 800px) { #phrase { font-size: 26px; } #heure { font-size: 42px; } #textes { bottom: 64px; } }
+</style>
+</head>
+<body>
+<canvas id="toile" class="cache-style"></canvas>
+<div id="photoA" class="photo cache-style"></div>
+<div id="photoB" class="photo cache-style"></div>
+<div id="assombri" class="cache-style"></div>
+<div id="horloge" class="cache-style"><div id="grandeHeure"></div><div id="date"></div></div>
+<div id="zone" class="bandeau cache-style">ZONE SOUS GARDE</div>
+<div id="agents" class="bandeau cache-style">BALAYAGE 360°</div>
+<div id="textes" class="cache">
+  <div id="phrase"></div>
+  <div id="compteur"></div>
+  <div id="equipe"></div>
+  <div id="batterie"></div>
+  <div id="heure"></div>
+</div>
+<div id="aide">Appuyez sur une touche pour vous identifier</div>
+<script src="./styles.js"></script>
+</body>
+</html>

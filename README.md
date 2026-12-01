@@ -20,7 +20,7 @@ et **vos agents continuent de travailler**. Ils voient l'écran, cliquent, tapen
 rien n'était. Un drone monte la garde, ses lasers balaient la pièce, et le compteur montre combien d'agents (et de
 sous-agents) sont au travail.
 
-**🎁 Les 1 000 premiers reçoivent Hoverguard Pro à vie : ce sont les Fondateurs.**
+**Gratuit, entièrement : aucune version payante, aucune licence.**
 
 ## Ce qui le distingue
 - **Les agents gardent la main.** Le voile est exclu des captures d'écran et laisse passer les clics et les frappes
@@ -30,6 +30,9 @@ sous-agents) sont au travail.
   s'approche et demande le mot de passe de la session (sur Windows : le mot de passe Hoverguard choisi au premier
   lancement). Échap le renvoie surveiller.
 - **Un drone 3D** sur chaque écran, en vol stationnaire avec ses lasers quand des agents travaillent, posé sinon.
+  Ou un autre style de voile, au choix dans les réglages : la **galerie Hoverguard** (aurores et villes vues de l'ISS,
+  Voie lactée, fjord, montagnes ; photos et vidéos du domaine public, voir [fonds/CREDITS.md](fonds/CREDITS.md)),
+  **vos photos et vidéos** (un fichier, ou un dossier qui défile), **horloge géante**, **aurore** ou **radar**.
 - **Le Mac reste éveillé** pendant la garde, et le voile demande d'être branché s'il passe sur batterie. Un mode
   « garder éveillé » sans voile est aussi dans le menu.
 - **Au retour** : un rapport (durée, agents terminés, tentatives d'accès, photo éventuelle de l'intrus).

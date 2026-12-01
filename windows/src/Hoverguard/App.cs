@@ -108,7 +108,6 @@ internal sealed class Hote
     {
         Forms.Application.EnableVisualStyles();
         Inscriptions.InscrireProtocole();
-        Pro.AccorderProLancementSiEdition();
         if (!reglages.PremierLancementFait)
         {
             Inscriptions.OuvertureAuDemarrage = true;

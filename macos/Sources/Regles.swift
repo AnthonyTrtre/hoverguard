@@ -100,6 +100,65 @@ enum ReglesVol {
     static let pause: ClosedRange<TimeInterval> = 4...8
 }
 
+/// Ce que montre le voile derrière les textes. Même clé (`styleVoile`) et mêmes valeurs que la version Windows.
+enum StyleVoile: String, CaseIterable, Identifiable, Sendable {
+    case drone, galerie, image, horloge, aurore, radar
+
+    var id: Self { self }
+    var titre: String {
+        switch self {
+        case .drone: "Drone"
+        case .galerie: "Galerie Hoverguard"
+        case .image: "Vos photos et vidéos"
+        case .horloge: "Horloge géante"
+        case .aurore: "Aurore"
+        case .radar: "Radar"
+        }
+    }
+
+    /// Galerie ou photos et vidéos sans aucun fichier lisible : le drone reprend la garde.
+    static func effectif(_ texte: String?, images: Int) -> StyleVoile {
+        let style = texte.flatMap(StyleVoile.init(rawValue:)) ?? .drone
+        return (style == .image || style == .galerie) && images == 0 ? .drone : style
+    }
+}
+
+/// Photos et vidéos du style « Vos photos et vidéos » (`imageVoile`) : un fichier, ou ceux d'un dossier (sans ses sous-dossiers,
+/// par ordre alphabétique, 500 au plus). Lues sur le disque seulement, jamais sur le réseau.
+enum ImagesVoile {
+    static let extensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "tif", "tiff", "bmp"]
+    /// Vidéos jouées en boucle, sans le son.
+    static let videos: Set<String> = ["mp4", "mov", "m4v"]
+    static let maximum = 500
+    /// Durée de chaque image d'un dossier, en secondes.
+    static let duree: TimeInterval = 30
+
+    /// Fonds fournis avec l'app (dossier `fonds` du paquet, domaine public et CC0).
+    static var galerie: [URL] { lister(Bundle.main.url(forResource: "fonds", withExtension: nil)?.path) }
+
+    /// Fichiers montrés pour un style : ceux de la galerie, ou ceux choisis par l'utilisateur.
+    static func pour(style: String?, choix: String?) -> [URL] {
+        style == StyleVoile.galerie.rawValue ? galerie : lister(choix)
+    }
+
+    static func estImage(_ url: URL) -> Bool { extensions.contains(url.pathExtension.lowercased()) }
+    static func estVideo(_ url: URL) -> Bool { videos.contains(url.pathExtension.lowercased()) }
+    static func estMedia(_ url: URL) -> Bool { estImage(url) || estVideo(url) }
+
+    static func lister(_ chemin: String?) -> [URL] {
+        guard let chemin, !chemin.isEmpty else { return [] }
+        let url = URL(fileURLWithPath: chemin)
+        var dossier: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &dossier) else { return [] }
+        guard dossier.boolValue else { return estMedia(url) ? [url] : [] }
+        let contenu = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                                                                     options: [.skipsHiddenFiles])) ?? []
+        return Array(contenu.filter { estMedia($0) && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            .prefix(maximum))
+    }
+}
+
 enum ReglesGarde {
     /// Mots de passe faux : libre jusqu'à 5 erreurs, puis 3 s, 6 s, 9 s… plafonné à 2 min. Touch ID reste possible.
     static func attenteApres(echecs: Int) -> TimeInterval? {
@@ -187,9 +246,6 @@ struct SuiviAgents: Equatable, Sendable {
 enum Ordre: Equatable, Sendable {
     case agent(nom: String, etat: SuiviAgents.Etat)
     case verrouiller
-    /// `hoverguard://licence?cle=HG1-…` : lien envoyé avec une licence (achat ou cadeau). Sans danger : une licence
-    /// ne s'active que si sa signature Utahpik est valide.
-    case licence(String)
 
     /// `hoverguard://agent?nom=claude&etat=travail`, `hoverguard://verrouiller`.
     /// Volontairement aucun ordre pour LEVER la garde : n'importe quelle page web ou app peut ouvrir une URL.
@@ -202,9 +258,6 @@ enum Ordre: Equatable, Sendable {
             guard let etat = valeur("etat").flatMap(SuiviAgents.Etat.init(rawValue:)) else { return nil }
             self = .agent(nom: Regles.nomAgentPropre(valeur("nom") ?? ""), etat: etat)
         case "verrouiller": self = .verrouiller
-        case "licence":
-            guard let cle = valeur("cle"), cle.hasPrefix("HG1-"), cle.count < 2_000 else { return nil }
-            self = .licence(cle)
         default: return nil
         }
     }

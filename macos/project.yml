@@ -23,7 +23,12 @@ targets:
   Hoverguard:
     type: application
     platform: macOS
-    sources: [Sources, Ressources]
+    sources:
+      - Sources
+      - Ressources
+      # Fonds de la galerie (domaine public et CC0, voir fonds/CREDITS.md), communs au Mac et à Windows.
+      - path: ../fonds
+        type: folder
     info:
       path: Info.plist
       properties:
