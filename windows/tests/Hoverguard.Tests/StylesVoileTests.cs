@@ -21,14 +21,16 @@ public class StylesVoileTests
         Directory.CreateDirectory(Path.Combine(dossier, "sous-dossier.jpg"));
         try
         {
-            foreach (var nom in new[] { "b.JPG", "a2.png", "a10.webp", "photo.heic", "notes.txt", ".cachee.png" })
+            foreach (var nom in new[] { "b.JPG", "a2.png", "a10.webp", "c.mp4", "film.mov", "photo.heic", "notes.txt", ".cachee.png" })
                 File.WriteAllBytes(Path.Combine(dossier, nom), [1]);
-            Assert.Equal(new[] { "a10.webp", "a2.png", "b.JPG" }, ImagesVoile.Lister(dossier).Select(f => Path.GetFileName(f)));
+            Assert.Equal(new[] { "a10.webp", "a2.png", "b.JPG", "c.mp4" }, ImagesVoile.Lister(dossier).Select(f => Path.GetFileName(f)));
+            Assert.Equal("pppv", ImagesVoile.Types(ImagesVoile.Lister(dossier)));
             Assert.Single(ImagesVoile.Lister(Path.Combine(dossier, "b.JPG")));
             Assert.Empty(ImagesVoile.Lister(Path.Combine(dossier, "notes.txt")));
             Assert.Empty(ImagesVoile.Lister(Path.Combine(dossier, "absente.png")));
             Assert.Empty(ImagesVoile.Lister(""));
             Assert.Equal("image/png", ImagesVoile.TypeMime("x.PNG"));
+            Assert.Equal("video/mp4", ImagesVoile.TypeMime("x.mp4"));
         }
         finally { Directory.Delete(dossier, true); }
     }

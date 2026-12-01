@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import ImageIO
 import SwiftUI
 
@@ -28,22 +29,28 @@ struct FondVoile: View {
     }
 }
 
-// MARK: - Votre image
+// MARK: - Vos photos et vidéos
 
-/// Une image, ou les images d'un dossier qui défilent (fondu enchaîné), avec un zoom très lent.
+/// Une photo ou une vidéo, ou celles d'un dossier qui défilent (fondu enchaîné) : zoom très lent sur les photos,
+/// vidéos en boucle et sans le son.
 private struct VueImagesVoile: View {
     let images: [URL]
     @State private var index = 0
-    @State private var image: CGImage?
+    @State private var media: Media?
+
+    private enum Media { case photo(CGImage), video(URL) }
 
     var body: some View {
         GeometryReader { g in
             ZStack {
                 Color.black
-                if let image {
-                    ImageEnMouvement(image: image, taille: g.size)
-                        .id(index)
-                        .transition(.opacity)
+                switch media {
+                case .photo(let image):
+                    ImageEnMouvement(image: image, taille: g.size).id(index).transition(.opacity)
+                case .video(let url):
+                    VideoEnBoucle(url: url).id(index).transition(.opacity)
+                case nil:
+                    EmptyView()
                 }
                 // Assombrit le bas pour que les textes restent lisibles sur n'importe quelle photo.
                 LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.25), .black.opacity(0.8)],
@@ -53,8 +60,8 @@ private struct VueImagesVoile: View {
         .task(id: index) {
             guard !images.isEmpty else { return }
             let url = images[index % images.count]
-            let chargee = await Self.charger(url)
-            withAnimation(.easeInOut(duration: 1.6)) { image = chargee }
+            let suivant: Media? = ImagesVoile.estVideo(url) ? .video(url) : await Self.charger(url).map(Media.photo)
+            withAnimation(.easeInOut(duration: 1.6)) { media = suivant }
             guard images.count > 1 else { return }
             try? await Task.sleep(for: .seconds(ImagesVoile.duree))
             index = (index + 1) % images.count
@@ -72,6 +79,40 @@ private struct VueImagesVoile: View {
             ]
             return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         }.value
+    }
+}
+
+/// Vidéo plein cadre, muette, rejouée en boucle (`AVPlayerLooper`).
+private struct VideoEnBoucle: NSViewRepresentable {
+    let url: URL
+
+    final class Vue: NSView {
+        let lecteur = AVQueuePlayer()
+        var boucle: AVPlayerLooper?
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            let couche = AVPlayerLayer(player: lecteur)
+            couche.videoGravity = .resizeAspectFill
+            layer = couche
+        }
+        required init?(coder: NSCoder) { nil }
+    }
+
+    func makeNSView(context: Context) -> Vue {
+        let v = Vue()
+        v.lecteur.isMuted = true
+        v.lecteur.preventsDisplaySleepDuringVideoPlayback = false  // l'éveil de l'écran reste à Hoverguard
+        v.boucle = AVPlayerLooper(player: v.lecteur, templateItem: AVPlayerItem(url: url))
+        v.lecteur.play()
+        return v
+    }
+
+    func updateNSView(_ nsView: Vue, context: Context) {}
+
+    static func dismantleNSView(_ nsView: Vue, coordinator: ()) {
+        nsView.lecteur.pause()
+        nsView.boucle = nil
     }
 }
 

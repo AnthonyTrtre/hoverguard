@@ -157,7 +157,7 @@ internal sealed class FenetreVoile : Window
         Natif.SetWindowPos(Hwnd, Natif.HWND_TOPMOST, b.Left, b.Top, b.Width, b.Height, Natif.SWP_NOACTIVATE | Natif.SWP_SHOWWINDOW);
     }
 
-    public async Task DemarrerDrone(CoreWebView2Environment? environnement, string etatJson, string style = Coeur.StylesVoile.Drone, int images = 0)
+    public async Task DemarrerDrone(CoreWebView2Environment? environnement, string etatJson, string style = Coeur.StylesVoile.Drone, string types = "")
     {
         Secours(etatJson);
         if (environnement is null) return;
@@ -213,7 +213,7 @@ internal sealed class FenetreVoile : Window
             // Drone : la scène three.js ; les autres styles partagent une page plus légère (styles.html).
             c.Navigate(style == Coeur.StylesVoile.Drone
                 ? $"{Ressources.Origine}drone.html?principal={(Principal ? 1 : 0)}"
-                : $"{Ressources.Origine}styles.html?style={style}&images={images}&duree={ImagesVoile.Duree}&principal={(Principal ? 1 : 0)}");
+                : $"{Ressources.Origine}styles.html?style={style}&types={types}&duree={ImagesVoile.Duree}&principal={(Principal ? 1 : 0)}");
             Placer();  // revérifie les styles après la création de la vue WebView2
             Noter("après navigation");
             Actualiser(etatJson);
@@ -273,7 +273,7 @@ internal static class Ressources
 
     public static bool Existe(string chemin) => Noms.ContainsKey(chemin);
 
-    /// <summary>Images du style « Votre image » pour la garde en cours. La page les demande par leur numéro
+    /// <summary>Photos et vidéos du style « Vos photos et vidéos » pour la garde en cours. La page les demande par leur numéro
     /// (<c>image-voile/3</c>) : seul un fichier de cette liste peut sortir, jamais un chemin choisi par la page.</summary>
     public static IReadOnlyList<string> ImagesVoile = [];
 
@@ -380,7 +380,7 @@ internal sealed class Voile
         fenetresPosees?.Invoke();
         var env = await Environnement();
         foreach (var f in fenetres.ToList())
-            await f.DemarrerDrone(env, Etat.EnJson(f.Principal), Etat.Style, Ressources.ImagesVoile.Count);
+            await f.DemarrerDrone(env, Etat.EnJson(f.Principal), Etat.Style, Coeur.ImagesVoile.Types(Ressources.ImagesVoile));
         RendreLaMain(devant);  // par prudence : WebView2 ne doit pas garder le clavier
         return true;
     }

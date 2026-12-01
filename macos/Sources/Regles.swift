@@ -108,7 +108,7 @@ enum StyleVoile: String, CaseIterable, Identifiable, Sendable {
     var titre: String {
         switch self {
         case .drone: "Drone"
-        case .image: "Votre image"
+        case .image: "Vos photos et vidéos"
         case .horloge: "Horloge géante"
         case .aurore: "Aurore"
         case .radar: "Radar"
@@ -122,25 +122,29 @@ enum StyleVoile: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Images du style « Votre image » (`imageVoile`) : un fichier, ou les images d'un dossier (sans ses sous-dossiers,
+/// Photos et vidéos du style « Vos photos et vidéos » (`imageVoile`) : un fichier, ou ceux d'un dossier (sans ses sous-dossiers,
 /// par ordre alphabétique, 500 au plus). Lues sur le disque seulement, jamais sur le réseau.
 enum ImagesVoile {
     static let extensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "tif", "tiff", "bmp"]
+    /// Vidéos jouées en boucle, sans le son.
+    static let videos: Set<String> = ["mp4", "mov", "m4v"]
     static let maximum = 500
     /// Durée de chaque image d'un dossier, en secondes.
     static let duree: TimeInterval = 30
 
     static func estImage(_ url: URL) -> Bool { extensions.contains(url.pathExtension.lowercased()) }
+    static func estVideo(_ url: URL) -> Bool { videos.contains(url.pathExtension.lowercased()) }
+    static func estMedia(_ url: URL) -> Bool { estImage(url) || estVideo(url) }
 
     static func lister(_ chemin: String?) -> [URL] {
         guard let chemin, !chemin.isEmpty else { return [] }
         let url = URL(fileURLWithPath: chemin)
         var dossier: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &dossier) else { return [] }
-        guard dossier.boolValue else { return estImage(url) ? [url] : [] }
+        guard dossier.boolValue else { return estMedia(url) ? [url] : [] }
         let contenu = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isRegularFileKey],
                                                                      options: [.skipsHiddenFiles])) ?? []
-        return Array(contenu.filter { estImage($0) && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+        return Array(contenu.filter { estMedia($0) && (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
             .prefix(maximum))
     }

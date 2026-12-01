@@ -140,34 +140,34 @@ internal sealed class FenetreReglages : Window
             int n = ImagesVoile.Lister(reglages.ImageVoile).Count;
             infoImage.Text = n switch
             {
-                0 => "Choisissez une image, ou un dossier : ses images défilent toutes les 30 secondes. Sans image lisible, le drone garde le voile.",
-                1 => $"{Path.GetFileName(reglages.ImageVoile)} : une image, avec un zoom très lent.",
-                _ => $"{Path.GetFileName(reglages.ImageVoile.TrimEnd('\\', '/'))} : {n} images, une toutes les 30 secondes.",
+                0 => "Choisissez une photo, une vidéo (MP4, WebM) ou un dossier : tout défile, un élément toutes les 30 secondes. Les vidéos tournent en boucle, sans le son. Sans fichier lisible, le drone garde le voile.",
+                1 => $"{Path.GetFileName(reglages.ImageVoile)} : à l'écran pendant toute la garde.",
+                _ => $"{Path.GetFileName(reglages.ImageVoile.TrimEnd('\\', '/'))} : {n} éléments, un toutes les 30 secondes.",
             };
         }
         void ChoisirImage(string chemin) { reglages.ImageVoile = chemin; enregistrer(); MajImage(); }
         p.Children.Add(Choix(StylesVoile.Tous, reglages.StyleVoile, StylesVoile.Titre,
             s => { reglages.StyleVoile = s; enregistrer(); MajImage(); }));
         var boutonsImage = new StackPanel { Orientation = Orientation.Horizontal };
-        boutonsImage.Children.Add(Bouton("Choisir une image…", () =>
+        boutonsImage.Children.Add(Bouton("Choisir une photo ou une vidéo…", () =>
         {
             var d = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Image du voile",
-                Filter = "Images|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.bmp",
+                Title = "Photo ou vidéo du voile",
+                Filter = "Photos et vidéos|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.bmp;*.mp4;*.m4v;*.webm",
             };
             if (d.ShowDialog(this) == true) ChoisirImage(d.FileName);
         }));
         boutonsImage.Children.Add(Bouton("Choisir un dossier…", () =>
         {
-            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'images du voile" };
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier de photos et vidéos du voile" };
             if (d.ShowDialog(this) == true) ChoisirImage(d.FolderName);
         }));
         blocImage.Children.Add(boutonsImage);
         blocImage.Children.Add(infoImage);
         p.Children.Add(blocImage);
         MajImage();
-        p.Children.Add(Note("Drone, votre image (une photo ou un dossier), horloge géante, aurore ou radar. Le style change à la prochaine garde ; les agents ne voient jamais le voile."));
+        p.Children.Add(Note("Drone, vos photos et vidéos (un fichier ou un dossier), horloge géante, aurore ou radar. Le style change à la prochaine garde ; les agents ne voient jamais le voile."));
         p.Children.Add(new TextBlock { Text = "Phrase affichée :", Margin = new Thickness(0, 10, 0, 4) });
         var phrase = new TextBox { Text = reglages.Phrase, MaxLength = 200 };
         phrase.LostFocus += (_, _) => { reglages.Phrase = phrase.Text.Trim(); enregistrer(); garde.PhraseChangee(); };

@@ -9,7 +9,7 @@ public static class StylesVoile
 
     public static string Titre(string style) => style switch
     {
-        Image => "Votre image",
+        Image => "Vos photos et vidéos",
         Horloge => "Horloge géante",
         Aurore => "Aurore",
         Radar => "Radar",
@@ -24,28 +24,36 @@ public static class StylesVoile
     }
 }
 
-/// <summary>Images du style « Votre image » (<c>imageVoile</c>) : un fichier, ou les images d'un dossier (sans ses
-/// sous-dossiers, par ordre alphabétique, 500 au plus). Lues sur le disque seulement, jamais sur le réseau.
-/// Formats que WebView2 sait afficher (pas de HEIC sous Windows).</summary>
+/// <summary>Photos et vidéos du style « Vos photos et vidéos » (<c>imageVoile</c>) : un fichier, ou ceux d'un dossier
+/// (sans ses sous-dossiers, par ordre alphabétique, 500 au plus). Lus sur le disque seulement, jamais sur le réseau.
+/// Formats que WebView2 sait afficher (pas de HEIC ni de MOV sous Windows).</summary>
 public static class ImagesVoile
 {
     public static readonly IReadOnlySet<string> Extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp" };
+    /// <summary>Vidéos jouées en boucle, sans le son.</summary>
+    public static readonly IReadOnlySet<string> Videos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { ".mp4", ".m4v", ".webm" };
     public const int Maximum = 500;
     /// <summary>Durée de chaque image d'un dossier, en secondes.</summary>
     public const int Duree = 30;
 
     public static bool EstImage(string chemin) => Extensions.Contains(Path.GetExtension(chemin));
+    public static bool EstVideo(string chemin) => Videos.Contains(Path.GetExtension(chemin));
+    public static bool EstMedia(string chemin) => EstImage(chemin) || EstVideo(chemin);
+
+    /// <summary>« p » pour une photo, « v » pour une vidéo, dans l'ordre de la liste : la page sait quoi créer.</summary>
+    public static string Types(IReadOnlyList<string> fichiers) => string.Concat(fichiers.Select(f => EstVideo(f) ? 'v' : 'p'));
 
     public static IReadOnlyList<string> Lister(string? chemin)
     {
         if (string.IsNullOrWhiteSpace(chemin)) return [];
         try
         {
-            if (File.Exists(chemin)) return EstImage(chemin) ? [Path.GetFullPath(chemin)] : [];
+            if (File.Exists(chemin)) return EstMedia(chemin) ? [Path.GetFullPath(chemin)] : [];
             if (!Directory.Exists(chemin)) return [];
             return Directory.EnumerateFiles(chemin)
-                .Where(f => EstImage(f) && !Path.GetFileName(f).StartsWith('.')
+                .Where(f => EstMedia(f) && !Path.GetFileName(f).StartsWith('.')
                             && !File.GetAttributes(f).HasFlag(FileAttributes.Hidden))
                 .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
                 .Take(Maximum)
@@ -63,6 +71,8 @@ public static class ImagesVoile
         ".webp" => "image/webp",
         ".gif" => "image/gif",
         ".bmp" => "image/bmp",
+        ".mp4" or ".m4v" => "video/mp4",
+        ".webm" => "video/webm",
         _ => "image/jpeg",
     };
 }

@@ -14,10 +14,11 @@
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
   .cache-style { display: none !important; }
 
-  /* Votre image : deux calques en fondu enchaîné, zoom très lent. */
+  /* Vos photos et vidéos : deux calques en fondu enchaîné, zoom très lent. */
   .photo { position: fixed; inset: 0; background: #000 center / cover no-repeat; opacity: 0;
     transition: opacity 1.6s ease-in-out; will-change: transform, opacity; }
   .photo.visible { opacity: 1; }
+  .photo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .photo.zoom { transform: scale(1.1); transition: opacity 1.6s ease-in-out, transform var(--duree, 32s) linear; }
   #assombri { position: fixed; inset: 0; pointer-events: none;
     background: linear-gradient(to bottom, rgba(0,0,0,.1), rgba(0,0,0,.25) 50%, rgba(0,0,0,.8)); }

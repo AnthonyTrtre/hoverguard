@@ -459,10 +459,10 @@ import Testing
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("voile-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dossier.appendingPathComponent("sous-dossier.jpg"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dossier) }
-        for nom in ["b.JPG", "a10.png", "a2.heic", "notes.txt", ".cachee.png"] {
+        for nom in ["b.JPG", "a10.png", "a2.heic", "c.mov", "notes.txt", ".cachee.png"] {
             try Data([1]).write(to: dossier.appendingPathComponent(nom))
         }
-        #expect(ImagesVoile.lister(dossier.path).map(\.lastPathComponent) == ["a2.heic", "a10.png", "b.JPG"])
+        #expect(ImagesVoile.lister(dossier.path).map(\.lastPathComponent) == ["a2.heic", "a10.png", "b.JPG", "c.mov"])
         #expect(ImagesVoile.lister(dossier.appendingPathComponent("b.JPG").path).count == 1)
         #expect(ImagesVoile.lister(dossier.appendingPathComponent("notes.txt").path).isEmpty)
         #expect(ImagesVoile.lister(dossier.appendingPathComponent("absente.png").path).isEmpty)

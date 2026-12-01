@@ -136,15 +136,15 @@ private struct General: View {
                 }
                 if style == StyleVoile.image.rawValue {
                     let images = ImagesVoile.lister(imageVoile)
-                    LabeledContent("Image ou dossier") {
+                    LabeledContent("Photo, vidéo ou dossier") {
                         HStack {
                             Text(imageVoile.isEmpty ? "Aucun" : URL(fileURLWithPath: imageVoile).lastPathComponent)
                                 .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             Button("Choisir…") { choisirImage() }
                         }
                     }
-                    Text(images.isEmpty ? "Choisissez une image, ou un dossier : ses images défilent toutes les 30 secondes. Sans image lisible, le drone garde le voile."
-                                        : images.count == 1 ? "Une image, avec un zoom très lent." : "\(images.count) images, une toutes les 30 secondes.")
+                    Text(images.isEmpty ? "Choisissez une photo, une vidéo (MP4, MOV) ou un dossier : tout défile, un élément toutes les 30 secondes. Les vidéos tournent en boucle, sans le son. Sans fichier lisible, le drone garde le voile."
+                                        : images.count == 1 ? "Un seul élément, à l'écran pendant toute la garde." : "\(images.count) éléments, un toutes les 30 secondes.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if style != StyleVoile.drone.rawValue {
@@ -187,9 +187,9 @@ private struct General: View {
         panneau.canChooseFiles = true
         panneau.canChooseDirectories = true
         panneau.allowsMultipleSelection = false
-        panneau.allowedContentTypes = [.image]
+        panneau.allowedContentTypes = [.image, .movie]
         panneau.prompt = "Choisir"
-        panneau.message = "Une image, ou un dossier d'images qui défileront sur le voile"
+        panneau.message = "Une photo, une vidéo, ou un dossier dont les fichiers défileront sur le voile"
         if panneau.runModal() == .OK, let url = panneau.url { imageVoile = url.path }
     }
 }

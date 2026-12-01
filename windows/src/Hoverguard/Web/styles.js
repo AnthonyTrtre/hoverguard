@@ -5,7 +5,9 @@
 const parametres = new URLSearchParams(location.search);
 const style = ['image', 'horloge', 'aurore', 'radar'].includes(parametres.get('style')) ? parametres.get('style') : 'horloge';
 const principal = parametres.get('principal') !== '0';
-const nbImages = Math.min(500, Math.max(0, parseInt(parametres.get('images') ?? '0', 10) || 0));
+// « p » = photo, « v » = vidéo, dans l'ordre des fichiers servis par Hoverguard (image-voile/<n>).
+const types = (parametres.get('types') ?? '').replace(/[^pv]/g, '').slice(0, 500);
+const nbImages = types.length;
 const duree = Math.min(600, Math.max(5, parseInt(parametres.get('duree') ?? '30', 10) || 30));
 const IPS_MAX = principal ? 30 : 15;
 const $ = (id) => document.getElementById(id);
@@ -15,31 +17,50 @@ function envoyer(message) { try { window.chrome?.webview?.postMessage(message); 
 function montrer(...ids) { ids.forEach(id => $(id).classList.remove('cache-style')); }
 const francais = (options) => new Intl.DateTimeFormat('fr-FR', options);
 
-// ── Votre image ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── Vos photos et vidéos ────────────────────────────────────────────────────────────────────────────────────────────
 function demarrerImages() {
   montrer('photoA', 'photoB', 'assombri');
   document.documentElement.style.setProperty('--duree', `${duree + 2}s`);
   const calques = [$('photoA'), $('photoB')];
   let devant = 0, index = 0, echecs = 0;
+  function afficher(remplir) {
+    echecs = 0;
+    const nouveau = calques[1 - devant], ancien = calques[devant];
+    nouveau.classList.remove('zoom', 'visible');
+    remplir(nouveau);
+    void nouveau.offsetWidth;  // repart de l'échelle 1 avant le zoom
+    nouveau.classList.add('visible', 'zoom');
+    ancien.classList.remove('visible');
+    // L'ancienne vidéo s'arrête une fois le fondu fini : un seul décodage à la fois.
+    setTimeout(() => { if (!ancien.classList.contains('visible')) ancien.querySelector('video')?.remove(); }, 1800);
+    devant = 1 - devant;
+    if (nbImages > 1) setTimeout(suivante, duree * 1000);
+  }
+  // Fichier disparu ou illisible : on passe au suivant (sans boucler à l'infini sur un dossier vide).
+  const rater = () => { if (++echecs < nbImages) suivante(); };
   function suivante() {
     if (nbImages === 0) return;
-    const url = `image-voile/${index % nbImages}`;
+    const n = index % nbImages, url = `image-voile/${n}`;
     index = (index + 1) % nbImages;
-    const image = new Image();
-    image.onload = () => {
-      echecs = 0;
-      const nouveau = calques[1 - devant], ancien = calques[devant];
-      nouveau.classList.remove('zoom', 'visible');
-      nouveau.style.backgroundImage = `url("${url}")`;
-      void nouveau.offsetWidth;  // repart de l'échelle 1 avant le zoom
-      nouveau.classList.add('visible', 'zoom');
-      ancien.classList.remove('visible');
-      devant = 1 - devant;
-      if (nbImages > 1) setTimeout(suivante, duree * 1000);
-    };
-    // Fichier disparu ou illisible : on passe au suivant (sans boucler à l'infini sur un dossier vide).
-    image.onerror = () => { if (++echecs < nbImages) suivante(); };
-    image.src = url;
+    if (types[n] === 'v') {
+      const video = Object.assign(document.createElement('video'), { muted: true, loop: true, autoplay: true, playsInline: true });
+      video.addEventListener('canplay', () => afficher(calque => {
+        calque.querySelector('video')?.remove();
+        calque.style.backgroundImage = 'none';
+        calque.appendChild(video);
+      }), { once: true });
+      video.addEventListener('error', rater, { once: true });
+      video.src = url;
+      video.play().catch(() => {});
+    } else {
+      const image = new Image();
+      image.onload = () => afficher(calque => {
+        calque.querySelector('video')?.remove();
+        calque.style.backgroundImage = `url("${url}")`;
+      });
+      image.onerror = rater;
+      image.src = url;
+    }
   }
   suivante();
 }
