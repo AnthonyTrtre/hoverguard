@@ -150,7 +150,7 @@ private struct General: View {
                 if style != StyleVoile.drone.rawValue {
                     // Aperçu en direct (le drone, lui, se voit à la première garde).
                     let images = ImagesVoile.lister(imageVoile)
-                    FondVoile(style: StyleVoile.effectif(style, images: images.count), images: images, agentsActifs: 2)
+                    FondVoile(style: StyleVoile.effectif(style, images: images.count), images: images)
                         .id(style + imageVoile)
                         .aspectRatio(16 / 10, contentMode: .fit)
                         .frame(maxWidth: .infinity)

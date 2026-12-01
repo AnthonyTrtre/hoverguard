@@ -112,7 +112,7 @@ private struct VueVoile: View {
     var body: some View {
         ZStack {
             FondVoile(style: etat.style, images: etat.images, enVol: etat.enVol, approche: etat.approche,
-                      agentsActifs: etat.agentsActifs, principal: principal, intensiteLasers: etat.intensiteLasers)
+                      principal: principal, intensiteLasers: etat.intensiteLasers)
                 .ignoresSafeArea()
             VStack(spacing: 14) {
                 Spacer()

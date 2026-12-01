@@ -31,7 +31,7 @@ internal sealed class EtatVoile
     public string EnJson(bool principal) => JsonSerializer.Serialize(new
     {
         phrase = Phrase, compteur = Compteur, equipe = Equipe, batterie = Batterie,
-        enVol = EnVol, approche = Approche, principal, agents = AgentsActifs,
+        enVol = EnVol, approche = Approche, principal,
     });
 }
 
@@ -157,7 +157,7 @@ internal sealed class FenetreVoile : Window
         Natif.SetWindowPos(Hwnd, Natif.HWND_TOPMOST, b.Left, b.Top, b.Width, b.Height, Natif.SWP_NOACTIVATE | Natif.SWP_SHOWWINDOW);
     }
 
-    public async Task DemarrerDrone(CoreWebView2Environment? environnement, string etatJson, string style = StylesVoile.Drone, int images = 0)
+    public async Task DemarrerDrone(CoreWebView2Environment? environnement, string etatJson, string style = Coeur.StylesVoile.Drone, int images = 0)
     {
         Secours(etatJson);
         if (environnement is null) return;
@@ -211,7 +211,7 @@ internal sealed class FenetreVoile : Window
                 catch (JsonException) { }
             };
             // Drone : la scène three.js ; les autres styles partagent une page plus légère (styles.html).
-            c.Navigate(style == StylesVoile.Drone
+            c.Navigate(style == Coeur.StylesVoile.Drone
                 ? $"{Ressources.Origine}drone.html?principal={(Principal ? 1 : 0)}"
                 : $"{Ressources.Origine}styles.html?style={style}&images={images}&duree={ImagesVoile.Duree}&principal={(Principal ? 1 : 0)}");
             Placer();  // revérifie les styles après la création de la vue WebView2

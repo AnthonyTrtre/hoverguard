@@ -9,7 +9,6 @@ struct FondVoile: View {
     var images: [URL] = []
     var enVol = true
     var approche = false
-    var agentsActifs = 0
     var principal = true
     var intensiteLasers = 0.35
 
@@ -24,7 +23,7 @@ struct FondVoile: View {
         case .aurore:
             VueAurore(principal: principal)
         case .radar:
-            VueRadar(agents: agentsActifs, approche: approche, principal: principal)
+            VueRadar(approche: approche, principal: principal)
         }
     }
 }
@@ -156,9 +155,9 @@ private struct VueAurore: View {
 
 // MARK: - Radar
 
-/// Écran de surveillance : un balayage tourne, chaque agent au travail est un écho. Orange quand quelqu'un approche.
+/// Écran de surveillance : un balayage tourne et fait briller quelques échos. Orange quand quelqu'un approche.
+/// Aucun nombre d'agents : le compteur a été retiré de tout affichage (jugé peu fiable).
 private struct VueRadar: View {
-    let agents: Int
     let approche: Bool
     var principal = true
 
@@ -171,7 +170,7 @@ private struct VueRadar: View {
             }
         }
         .overlay(alignment: .topLeading) { bandeau("ZONE SOUS GARDE") }
-        .overlay(alignment: .topTrailing) { bandeau(agents > 0 ? "\(agents) AGENT\(agents > 1 ? "S" : "") EN ACTIVITÉ" : "AUCUN AGENT") }
+        .overlay(alignment: .topTrailing) { bandeau("BALAYAGE 360°") }
         .background(.black)
     }
 
@@ -217,8 +216,8 @@ private struct VueRadar: View {
         trait.addLine(to: CGPoint(x: centre.x + cos(angle) * rayon, y: centre.y + sin(angle) * rayon))
         c.stroke(trait, with: .color(teinte.opacity(0.9)), lineWidth: 2)
 
-        // Échos : un par agent (12 au plus), à des places fixes ; ils brillent au passage du balayage puis s'éteignent.
-        for i in 0..<min(agents, 12) {
+        // Échos décoratifs, à des places fixes : ils brillent au passage du balayage puis s'éteignent.
+        for i in 0..<4 {
             let a = Double(i) * 2.399963 + 0.6                        // angle d'or : bien répartis
             let r = rayon * (0.3 + 0.6 * CGFloat((Double(i) * 0.618).truncatingRemainder(dividingBy: 1)))
             let ecart = (angle - a).truncatingRemainder(dividingBy: 2 * .pi)

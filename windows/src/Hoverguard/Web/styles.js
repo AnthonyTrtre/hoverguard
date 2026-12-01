@@ -9,7 +9,7 @@ const nbImages = Math.min(500, Math.max(0, parseInt(parametres.get('images') ?? 
 const duree = Math.min(600, Math.max(5, parseInt(parametres.get('duree') ?? '30', 10) || 30));
 const IPS_MAX = principal ? 30 : 15;
 const $ = (id) => document.getElementById(id);
-const etat = { enVol: true, approche: false, agents: 0 };
+const etat = { enVol: true, approche: false };
 
 function envoyer(message) { try { window.chrome?.webview?.postMessage(message); } catch { /* hors de Hoverguard */ } }
 function montrer(...ids) { ids.forEach(id => $(id).classList.remove('cache-style')); }
@@ -128,8 +128,9 @@ function dessinerRadar(t) {
   c.lineWidth = 2 * k;
   c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(angle) * rayon, cy + Math.sin(angle) * rayon); c.stroke();
 
-  // Échos : un par agent (12 au plus), à des places fixes ; ils brillent au passage du balayage puis s'éteignent.
-  for (let i = 0; i < Math.min(etat.agents, 12); i++) {
+  // Échos décoratifs, à des places fixes : ils brillent au passage du balayage puis s'éteignent. Aucun nombre
+  // d'agents : le compteur a été retiré de tout affichage (jugé peu fiable).
+  for (let i = 0; i < 4; i++) {
     const a = i * 2.399963 + 0.6;
     const r = rayon * (0.3 + 0.6 * ((i * 0.618) % 1));
     let ecart = (angle - a) % (Math.PI * 2);
@@ -175,14 +176,9 @@ function heure() { $('heure').textContent = petiteHeure.format(new Date()); }
 heure();
 setInterval(heure, 10_000);
 
-function majAgents() {
-  $('agents').textContent = etat.agents > 0 ? `${etat.agents} AGENT${etat.agents > 1 ? 'S' : ''} EN ACTIVITÉ` : 'AUCUN AGENT';
-}
-
 function appliquer(m) {
   etat.enVol = !!m.enVol;
   etat.approche = !!m.approche;
-  etat.agents = Math.max(0, Math.min(99, Number(m.agents) || 0));
   document.body.classList.toggle('approche', etat.approche);
   $('phrase').textContent = m.phrase ?? '';
   $('compteur').textContent = m.compteur ?? '';
@@ -191,7 +187,6 @@ function appliquer(m) {
   $('batterie').textContent = m.batterie ?? '';
   $('textes').classList.toggle('cache', etat.approche);
   $('aide').textContent = etat.approche ? 'Échap pour laisser le voile surveiller' : 'Appuyez sur une touche pour vous identifier';
-  majAgents();
 }
 
 window.chrome?.webview?.addEventListener('message', (e) => appliquer(e.data));
@@ -199,14 +194,13 @@ window.chrome?.webview?.addEventListener('message', (e) => appliquer(e.data));
 switch (style) {
   case 'image': demarrerImages(); break;
   case 'aurore': demarrerToile(dessinerAurore); break;
-  case 'radar': montrer('zone', 'agents'); majAgents(); demarrerToile(dessinerRadar); break;
+  case 'radar': montrer('zone', 'agents'); demarrerToile(dessinerRadar); break;
   default: demarrerHorloge();
 }
 // Sans boucle de dessin (image, horloge), la page est prête dès son premier affichage.
 if (style === 'image' || style === 'horloge') requestAnimationFrame(() => envoyer({ pret: true }));
 
 if (!window.chrome?.webview) {
-  // Ouverte seule dans un navigateur (développement) : démonstration avec trois agents.
-  appliquer({ phrase: 'Ici, on bosse. Admirez avec les yeux seulement 😉', compteur: '3 agents au travail',
-    equipe: '', enVol: true, agents: 3 });
+  // Ouverte seule dans un navigateur (développement) : démonstration.
+  appliquer({ phrase: 'Ici, on bosse. Admirez avec les yeux seulement 😉', compteur: '', equipe: '', enVol: true });
 }
